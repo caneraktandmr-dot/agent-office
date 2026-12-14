@@ -51,16 +51,23 @@ export interface RunAs {
   apply(owner: string, env: Record<string, string>, dirs: string[]): Record<string, string>;
 }
 
+export interface WorkerSession {
+  start(): void;
+  close(): void;
+  writeInput(data: string): void;
+  prompt(text: string): void;
+}
+
 export interface Worker {
   info: WorkerInfo;
   /** The account that hired it, whose sign-ins it runs on. None: the office's own. */
   owner?: string;
   pty?: Pty;
   /**
-   * A DeepSeek Harness worker's ACP connection. It has no PTY: ACP updates are rendered into the
-   * same headless terminal the other providers mirror a process into (see dsh.ts).
+   * An in-process worker session (DeepSeek Harness over ACP, or OpenBot over its local API).
+   * It has no PTY: updates are rendered into the same headless terminal (see dsh.ts, openbot.ts).
    */
-  dsh?: DshSession;
+  dsh?: WorkerSession;
   term?: HeadlessTerminal;
   ser?: InstanceType<typeof serialize.SerializeAddon>;
   /** The screen so far, for a browser opening the terminal (see screen.ts). */

@@ -8,6 +8,7 @@ import { custom } from './custom.js';
 import { dsh } from './dsh.js';
 import { grok } from './grok.js';
 import { muse } from './muse.js';
+import { openbot } from './openbot.js';
 import { opencode } from './opencode.js';
 import { pi } from './pi.js';
 import type { SomeAdapter } from './types.js';
@@ -23,6 +24,7 @@ export const PROVIDERS: Record<AgentProvider, SomeAdapter> = {
   dsh,
   pi,
   cursor,
+  openbot,
   custom,
 };
 

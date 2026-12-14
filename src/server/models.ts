@@ -6,6 +6,7 @@ import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, statSync } from
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { AGENT_EFFORTS, isValidCodexModel, isValidCursorModel, isValidGrokModel, isValidOpenCodeModel, type AgentProvider, type ModelOption } from '../shared/providers.js';
+import { listOpenBotAgents } from './openbot.js';
 
 /** A CLI that lists its models in a second or two takes ten times that on a busy machine. */
 export const MODEL_COMMAND_TIMEOUT_MS = 30_000;
@@ -183,6 +184,7 @@ export const MODEL_LISTERS: Partial<Record<AgentProvider, ModelLister>> = {
   codex: fetchCodexModels,
   grok: fetchGrokModels,
   cursor: fetchCursorModels,
+  openbot: () => listOpenBotAgents(),
 };
 
 export interface ModelCatalogue {

@@ -4,7 +4,7 @@
 //
 // Browser-safe: no node imports, the hire dialog reads this too.
 
-export const AGENT_PROVIDERS = ['claude', 'opencode', 'codex', 'grok', 'muse', 'dsh', 'pi', 'cursor', 'custom'] as const;
+export const AGENT_PROVIDERS = ['claude', 'opencode', 'codex', 'grok', 'muse', 'dsh', 'pi', 'cursor', 'openbot', 'custom'] as const;
 
 export type AgentProvider = (typeof AGENT_PROVIDERS)[number];
 
@@ -59,6 +59,7 @@ export const MUSE_MODEL_MAX = 128;
 export const PI_MODEL_MAX = 256;
 export const CURSOR_MODEL_MAX = 128;
 export const CODEX_MODEL_MAX = 128;
+export const OPENBOT_MODEL_MAX = 128;
 
 /**
  * DeepSeek Harness model ids are opaque option ids from its live catalog (the `session/new`
@@ -120,6 +121,12 @@ export function isValidCursorModel(value: unknown): value is string {
 export function isValidDshModel(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0 || value.length > DSH_MODEL_MAX) return false;
   return !/[\p{Cc}\p{Cf}]/u.test(value);
+}
+
+/** OpenBot agent ids from the local OpenBot app (or agent names). */
+export function isValidOpenBotModel(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length === 0 || value.length > OPENBOT_MODEL_MAX) return false;
+  return !/[\s\p{Cc}\p{Cf}]/u.test(value) && /^[A-Za-z0-9._-]+$/.test(value);
 }
 
 /** One model a provider offers, for the hire dialog: a fixed one, or one its own CLI lists (see server/models.ts). */
@@ -319,6 +326,22 @@ export const PROVIDER_META: Record<AgentProvider, ProviderMeta> = {
       invalid: 'Use a Cursor model id: letters, digits and . _ -, with any overrides in brackets, like model[effort=high] (up to 128 characters).',
     },
     usage: { note: 'Cursor uses the Cursor CLI login on the office machine. Usage and cost stay in its terminal and your Cursor account; the office does not meter them.' },
+  },
+  openbot: {
+    label: 'OpenBot',
+    name: 'OpenBot',
+    validModel: isValidOpenBotModel,
+    invalidModel: 'Invalid OpenBot agent id (letters, digits and . _ - up to 128 characters)',
+    models: {
+      pick: 'list',
+      catalog: true,
+      unset: 'Default (first OpenBot agent)',
+      max: OPENBOT_MODEL_MAX,
+      hint: 'Pick an OpenBot agent from your local OpenBot app (requires Local scripts enabled on the agent).',
+      invalid: 'Use an OpenBot agent id without whitespace or control characters.',
+    },
+    takesEffort: true,
+    usage: { note: 'Runs through your local OpenBot app; usage and billing stay in OpenBot.' },
   },
   custom: {
     label: 'Custom',
