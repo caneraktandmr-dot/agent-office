@@ -130,17 +130,36 @@ function ask(claude: string, env: Record<string, string>): Promise<any> {
   return new Promise((resolve) => {
     let settled = false;
     let buf = '';
-    const child = spawn(claude, args, { cwd: os.tmpdir(), env, stdio: ['pipe', 'pipe', 'ignore'] });
+    let child: ReturnType<typeof spawn>;
     const finish = (v: any) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       resolve(v);
       // No prompt was sent, so a closed stdin ends the session; a stuck one is killed.
-      child.stdin.end();
-      setTimeout(() => child.exitCode === null && child.signalCode === null && child.kill('SIGKILL'), 10_000).unref();
+      try {
+        child?.stdin?.end();
+        setTimeout(() => child && child.exitCode === null && child.signalCode === null && child.kill('SIGKILL'), 10_000).unref();
+      } catch {
+        // ignore if spawn failed
+      }
     };
     const timer = setTimeout(() => finish(null), TIMEOUT_MS);
+    try {
+      child = spawn(claude, args, {
+        cwd: os.tmpdir(),
+        env,
+        stdio: ['pipe', 'pipe', 'ignore'],
+        shell: process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(claude),
+      });
+    } catch {
+      finish(null);
+      return;
+    }
+    if (!child.stdout || !child.stdin) {
+      finish(null);
+      return;
+    }
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (d: string) => {
       buf += d;
