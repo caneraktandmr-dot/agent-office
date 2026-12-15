@@ -149,12 +149,23 @@ function run(claude: string, env: Record<string, string>, system: string, input:
       clearTimeout(timer);
       resolve(v);
     };
-    const child = spawn(claude, args, {
-      // A neutral directory, so it doesn't pick up the project's CLAUDE.md.
-      cwd: os.tmpdir(),
-      env: { ...env, MAX_THINKING_TOKENS: '0' },
-      stdio: ['pipe', 'pipe', 'ignore'],
-    });
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn(claude, args, {
+        // A neutral directory, so it doesn't pick up the project's CLAUDE.md.
+        cwd: os.tmpdir(),
+        env: { ...env, MAX_THINKING_TOKENS: '0' },
+        stdio: ['pipe', 'pipe', 'ignore'],
+        shell: process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(claude),
+      });
+    } catch {
+      finish(null);
+      return;
+    }
+    if (!child.stdout || !child.stdin) {
+      finish(null);
+      return;
+    }
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
       finish(null);
