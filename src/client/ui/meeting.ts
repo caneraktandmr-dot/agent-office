@@ -175,8 +175,11 @@ function meetingForm(net: Net, preset: MeetingPreset | undefined, done: () => vo
       }),
     );
   };
+  const STANDUP_DEFAULT = 'Morning standup for this floor: what landed yesterday, what is on today, and who is blocked.';
   const pickPattern = (p: MeetingPattern) => {
     pattern = p;
+    // A standup needs no topic of its own: say what it is, unless someone already wrote something else.
+    if (p === 'standup' && (!about.value.trim() || about.value.trim() === STANDUP_DEFAULT)) about.value = STANDUP_DEFAULT;
     const d = def();
     roles = d.roles.slice(0, d.seats.default);
     for (const b of patterns.children) b.classList.toggle('on', (b as HTMLElement).dataset.pattern === p);

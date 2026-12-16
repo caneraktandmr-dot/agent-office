@@ -349,6 +349,22 @@ const DEFS = {
     needs: ['file'],
     text: "Review pull request #{{pr}} through your lens, {{role}}, and nothing else. Read it with gh pr view {{pr}} and gh pr diff {{pr}}; don't check it out or change any files. Write your findings to {{file}}, one per bullet: the file:line, what's wrong and what to do about it, the most serious first. If you find nothing, write just NO FINDINGS. Then end your turn.",
   },
+  'meeting.standup.update': {
+    group: 'meetings',
+    label: 'Morning standup · update',
+    used: 'Round 1 of a Morning standup, for each worker but the facilitator, through their lens.',
+    vars: { lens: "Their slice of the floor: Yesterday, Today, Blockers or Risks (all three when the table seats only two)", file: FILE_NOTE },
+    needs: ['file'],
+    text: 'Give the morning update through your lens: {{lens}}. Look at what this floor can actually show you — merged pull requests and recent commits (gh pr list --state merged, git log), the task queue and open issues, workers at desks and anyone waiting on a person — and report only what you find, with names, numbers and links, nothing invented. Keep it to a few short bullets. Write it to {{file}}, then end your turn.',
+  },
+  'meeting.standup.summarize': {
+    group: 'meetings',
+    label: 'Morning standup · summary',
+    used: 'Round 2 of a Morning standup, for the facilitator. The file it writes is the day’s summary.',
+    vars: { updates: "The table's updates from round 1", output: OUTPUT_NOTE },
+    needs: ['output'],
+    text: `Read the updates ({{updates}}) and write the morning summary to {{output}} in Markdown, short enough to read standing: a "Yesterday" section (what landed), a "Today" section (what is queued, being worked on and up next), and a "Blocked" section (whoever is waiting on a person or a thing, and what would unblock them). One line per item, names and numbers included; leave a section out only if it is truly empty, and say so. ${OUTPUT}`,
+  },
   'meeting.review.combine': {
     group: 'meetings',
     label: 'Review panel · combine',
