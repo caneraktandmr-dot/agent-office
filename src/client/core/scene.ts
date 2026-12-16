@@ -3,7 +3,6 @@
  * camera, the office building, the sky and the holiday decorations.
  */
 import * as THREE from 'three';
-import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 import { store } from '../state';
 import { Holiday } from '../world/holiday';
 import { buildOffice } from '../world/office';
@@ -21,8 +20,6 @@ export const FOV = 55;
 export interface Stage {
   readonly canvas: HTMLCanvasElement;
   readonly renderer: THREE.WebGLRenderer;
-  /** Draws the scene with the toon outline (see drawFrame in core/loop.ts). */
-  readonly effect: OutlineEffect;
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   readonly hemi: THREE.HemisphereLight;
@@ -56,19 +53,20 @@ export function createScene(canvas: HTMLCanvasElement, renderer: THREE.WebGLRend
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const effect = new OutlineEffect(renderer, { defaultThickness: 0.0032, defaultColor: [0.17, 0.18, 0.26] });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
 
   const scene = new THREE.Scene();
-  // The sky's color and the fog change with the time of day and the weather (world/sky.ts).
-  scene.background = new THREE.Color('#bfe3ff');
-  scene.fog = new THREE.Fog('#bfe3ff', 40, 90);
+  // Sky/atmosphere colors are managed by the sky system; keep a neutral fallback.
+  scene.background = new THREE.Color('#cfe8ff');
+  scene.fog = new THREE.Fog('#cfe8ff', 60, 160);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, FAR);
 
-  const hemi = new THREE.HemisphereLight('#fff5e6', '#c9a27a', 1.5);
-  const ambient = new THREE.AmbientLight('#ffffff', 0.5);
+  const hemi = new THREE.HemisphereLight('#fff5e6', '#c9a27a', 0.9);
+  const ambient = new THREE.AmbientLight('#ffffff', 0.35);
   scene.add(hemi, ambient);
   // The sun by day and the moon by night; the sky moves it (world/sky.ts).
-  const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
+  const sun = new THREE.DirectionalLight('#fff1d6', 1.8);
   sun.position.set(-8, 18, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -87,7 +85,7 @@ export function createScene(canvas: HTMLCanvasElement, renderer: THREE.WebGLRend
 
   noOutline(office.group);
   noOutline(holiday.group);
-  return { canvas, renderer, effect, scene, camera, hemi, ambient, sun, office, sky, holiday };
+  return { canvas, renderer, scene, camera, hemi, ambient, sun, office, sky, holiday };
 }
 
 /** The sky follows the office's weather and time of day, and its thunder is heard. */

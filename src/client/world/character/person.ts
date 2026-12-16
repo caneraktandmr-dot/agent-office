@@ -40,9 +40,9 @@ export class Person {
   private legR: THREE.Object3D;
   private armL: THREE.Object3D;
   private armR: THREE.Object3D;
-  private shirt: THREE.MeshToonMaterial;
-  private skin: THREE.MeshToonMaterial;
-  private hairMat: THREE.MeshToonMaterial;
+  private shirt: THREE.MeshStandardMaterial;
+  private skin: THREE.MeshStandardMaterial;
+  private hairMat: THREE.MeshStandardMaterial;
   private hair = new THREE.Group();
   private look: Look;
   private label: THREE.Sprite | null = null;
@@ -78,7 +78,7 @@ export class Person {
   private shootT = -1;
   pose: Pose = 'stand';
   private cig: THREE.Group;
-  private ember: THREE.MeshToonMaterial;
+  private ember: THREE.MeshStandardMaterial;
   /** Seconds into a smoke break, or -1 when not on one. */
   private smokeT = -1;
   private wispIn = 0;
