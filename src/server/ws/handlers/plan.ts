@@ -1,6 +1,6 @@
 // A floor's plan: the signs over its desks, and how far its back office is built out.
 import type { Floor } from '../../floor.js';
-import { DESK_BY_ID } from '../../../shared/layout.js';
+import { DESK_BY_ID, OFFICE_SIZES } from '../../../shared/layout.js';
 import { EMPTY_PLAN } from '../../../shared/floorplan.js';
 import type { PlanClientMsg } from '../../../shared/protocol.js';
 import type { Ctx } from '../../office/context.js';
@@ -47,5 +47,16 @@ export const planHandlers = {
     if (typeof r === 'string') return ctx.warn(c, r);
     planChanged(ctx, floor);
     ctx.toastFloor(floor, `🧱 ${who} walled the back office back up, and ${r.map((id) => DESK_BY_ID.get(id)?.label).join(' and ')} went with it`);
+  },
+  'floor.size'(ctx, c, msg) {
+    const who = c.peer.name;
+    const floor = here(ctx, c);
+    if (!floor) return;
+    const before = floor.plan.size;
+    const r = floor.plan.resize(msg.size, (id) => floor.workers.deskOccupied(id));
+    if (typeof r === 'string') return ctx.warn(c, r);
+    if (floor.plan.size === before) return; // already that size: nothing changed
+    planChanged(ctx, floor);
+    ctx.toastFloor(floor, `📐 ${who} set the office size to ${OFFICE_SIZES[floor.plan.size].label} (${OFFICE_SIZES[floor.plan.size].blurb})`);
   },
 } satisfies HandlerMap<PlanClientMsg>;

@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { AgentChoice, AgentEffort, AgentProvider, TerminalHit, WorkerInfo, WorkerKind, WorkerRepo, WorkerStatus } from '../../shared/protocol.js';
 import { AGENT_PROVIDERS, takesEffort, takesModel } from '../../shared/providers.js';
 import { Worktrees, workspaceOf, type WorktreeCleanup, type WorktreeState } from '../worktrees.js';
-import { DESK_BY_ID, STATION_AGENT, deskBuilt } from '../../shared/layout.js';
+import { DESK_BY_ID, STATION_AGENT, deskBuilt, deskInSize, type OfficeSize } from '../../shared/layout.js';
 import { stationBrief } from '../stations.js';
 import type { PromptSource } from '../prompts.js';
 import type { GhAs } from '../signins.js';
@@ -71,6 +71,7 @@ export class WorkerManager {
   private saveTimer: NodeJS.Timeout;
   /** How many rows the floor's back office is built out: its desks past that aren't there to hire at (see WING). */
   wing: () => number = () => 0;
+  size: () => OfficeSize = () => 'large'; // how much of the room the floor builds (see OFFICE_SIZES)
 
   constructor(
     private dir: string,
@@ -230,6 +231,7 @@ export class WorkerManager {
     const seat = DESK_BY_ID.get(deskId);
     if (!seat) return 'Unknown desk';
     if (!deskBuilt(seat, this.wing())) return `${seat.label} isn't built yet: expand the back office first`;
+    if (!deskInSize(seat, this.size())) return `${seat.label} isn't built at this office size: make the office bigger first (Room to grow)`;
     if (this.deskOccupied(deskId)) return seat.station ? `The ${STATION_AGENT[seat.station].name} is already there` : `That ${seat.beanbag ? 'bean bag' : 'desk'} is taken`;
     if (kind === 'shell' && seat.station) return 'A board agent is always an agent, not a shell';
     if (seat.station && !prompt?.trim()) return 'Tell the board agent what to do';
@@ -605,8 +607,7 @@ export class WorkerManager {
       this.scanUsage(w);
       // Before the process goes, so the next office shows what it was doing, not how it was stopped.
       if (w.unsaved) this.saveScrollback(w);
-      // A DSH child cannot outlive the office the way a hosted PTY can: close its session quiescently,
-      // and let the next office mark it offline and resume it (see docs/dsh-acp-integration.md).
+      // A DSH child cannot outlive the office: close its session quiescently, and let the next office resume it (see docs/dsh-acp-integration.md).
       if (w.dsh) {
         const session = w.dsh;
         w.dsh = undefined;
@@ -642,8 +643,7 @@ export class WorkerManager {
       this.emitUpdate(w);
       return;
     }
-    // The new terminal starts with what the last one showed (on a resume), or with what was saved
-    // when the office last stopped, so earlier output is still there to scroll back to and search.
+    // The new terminal starts with what the last one showed (resume) or what was saved at shutdown, so earlier output is still there.
     const restarted = !w.term;
     const before = w.term && w.ser ? terminalTail(w.term, w.ser, SCROLLBACK) : this.scrollback.load(info.id);
     const prelude = before ? `${before}\r\n${restarted ? RESTORED_NOTE : ''}` : undefined;

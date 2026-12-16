@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BEANBAGS, DESKS, DESK_SIZE, FLOOR, KIOSK, SEATING_BY_ID, STATIONS, STATION_AGENT, deskSeat, type DeskDef, type StationKind } from '../../../shared/layout';
+import { BEANBAGS, DESKS, DESK_SIZE, FLOOR, KIOSK, SEATING_BY_ID, STATIONS, STATION_AGENT, deskInSize, deskSeat, officeSize, type DeskDef, type OfficeSize, type StationKind } from '../../../shared/layout';
 import { deskPoint } from '../../../shared/nav';
 import { mesh, roundedBox, textPlane, toon } from '../toon';
 import type { Collider, DeskView, Interactable } from '../types';
@@ -221,21 +221,42 @@ declare module '../types' {
   }
 }
 
+declare module '../types' {
+  interface OfficeHandles {
+    /** Builds the room's desks to an office size (whole islands): the rest aren't drawn, collided with or aimed at. */
+    setSize(size: OfficeSize): void;
+  }
+}
+
 /** The desks, each with its chair, and what's on it. */
-export const desks: Fixture = (site) => {
+export const desks: Fixture<'setSize'> = (site) => {
+  const built: { def: DeskDef; view: DeskView; collider: Collider; it: Interactable }[] = [];
   DESKS.forEach((def, i) => {
     const view = buildDesk(def, i, site.looks.trim);
     site.group.add(view.group);
     site.desks.set(def.id, view);
     const hw = DESK_SIZE.width / 2 - 0.05;
     const hd = DESK_SIZE.depth / 2 - 0.02;
-    site.colliders.push({ minX: def.x - hw, maxX: def.x + hw, minZ: def.z - hd, maxZ: def.z + hd, top: DESK_SIZE.height });
+    const collider: Collider = { minX: def.x - hw, maxX: def.x + hw, minZ: def.z - hd, maxZ: def.z + hd, top: DESK_SIZE.height };
+    site.colliders.push(collider);
     const seat = deskSeat(def, 1.25);
     const it: Interactable = { kind: 'desk', deskId: def.id, x: seat.x, z: seat.z, radius: 1.3 };
     site.interactables.push(it);
     view.group.userData.interact = it;
+    built.push({ def, view, collider, it });
   });
-  return {};
+  const setSize = (raw: OfficeSize) => {
+    const size = officeSize(raw);
+    for (const b of built) {
+      const inSize = deskInSize(b.def, size);
+      b.view.group.visible = inSize;
+      b.it.off = !inSize;
+      const i = site.colliders.indexOf(b.collider);
+      if (inSize && i < 0) site.colliders.push(b.collider);
+      else if (!inSize && i >= 0) site.colliders.splice(i, 1);
+    }
+  };
+  return { handle: { setSize } };
 };
 
 /** Bean bags, put away until every desk is taken. */

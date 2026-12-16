@@ -1,7 +1,7 @@
 // A floor's own layout on top of the office everyone shares: the signs hung over its desks, and how
 // far its back office is built out (see WING in layout.ts). Saved by server/floorplan.ts.
 
-import { DESKS, WING, WING_DESKS, wingLevel } from './layout.js';
+import { DESKS, WING, WING_DESKS, officeSize, wingLevel, type OfficeSize } from './layout.js';
 
 /** A sign hanging from the ceiling over a desk, naming what it's for ("Operations", "Code cleanup"). */
 export interface DeskLabel {
@@ -15,11 +15,13 @@ export interface DeskLabel {
 export interface FloorPlan {
   /** How many rows the back office is built out (0 is just the room), up to WING.rows. */
   wing: number;
+  /** How much of the room is built, in whole desk islands (see OFFICE_SIZES in layout.ts). */
+  size: OfficeSize;
   /** Signs by desk id. */
   labels: Record<string, DeskLabel>;
 }
 
-export const EMPTY_PLAN: FloorPlan = { wing: 0, labels: {} };
+export const EMPTY_PLAN: FloorPlan = { wing: 0, size: 'large', labels: {} };
 
 /** The longest a sign's text may be, in characters. */
 export const MAX_LABEL = 32;
@@ -75,7 +77,7 @@ export function cleanPlan(raw: unknown): FloorPlan {
       labels[id] = { text, color: signColor(s.color), by: typeof s.by === 'string' ? s.by : '?', at: typeof s.at === 'number' ? s.at : 0 };
     }
   }
-  return { wing: wingLevel(r.wing), labels };
+  return { wing: wingLevel(r.wing), size: officeSize(r.size), labels };
 }
 
 /** The desks a row of the back office brings: `row` from 1. */

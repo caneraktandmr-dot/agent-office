@@ -8,6 +8,7 @@ import type { CarState } from '../garage.js';
 import type { BallState } from '../hoop.js';
 import type { JukeboxState } from '../jukebox.js';
 import type { TvState } from '../tvlink.js';
+import type { OfficeSize } from '../layout.js';
 import type { WhiteboardView } from '../whiteboard.js';
 import type { AgentProvider } from './agents.js';
 import type { GhIssue, GhPull, GhState } from './github.js';
@@ -62,6 +63,8 @@ export interface FloorInfo {
   people: number;
   /** How many rows its back office is built out (see WING), for the building's outside. */
   wing: number;
+  /** How much of the room it builds, in desk islands (see OFFICE_SIZES). */
+  size: OfficeSize;
 }
 
 /** How far a new floor's clone has got, from git's progress. */
@@ -152,7 +155,9 @@ export type PlanClientMsg =
   | { t: 'desk.label'; deskId: string; text: string; color?: string }
   /** Knock the back office out another row, with two more desks; or wall its last row back up. */
   | { t: 'floor.expand' }
-  | { t: 'floor.shrink' };
+  | { t: 'floor.shrink' }
+  /** Build the office to a size (whole desk islands): small, medium or large. */
+  | { t: 'floor.size'; size: OfficeSize };
 
 export type FloorServerMsg =
   /** You arrived on another floor: everything on it, replacing the last one's, and where everyone is now. */

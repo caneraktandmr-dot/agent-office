@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { canLabel, cleanLabel, cleanPlan, rowDesks, signColor, type DeskLabel, type FloorPlan } from '../shared/floorplan.js';
-import { DESK_BY_ID, WING } from '../shared/layout.js';
+import { DESKS, DESK_BY_ID, OFFICE_SIZES, WING, deskInSize, officeSize, type OfficeSize } from '../shared/layout.js';
 
 /**
  * A floor's own layout: the signs over its desks, and how far its back office is built out. Saved in
@@ -17,11 +17,15 @@ export class FloorPlanStore {
   }
 
   state(): FloorPlan {
-    return { wing: this.plan.wing, labels: { ...this.plan.labels } };
+    return { wing: this.plan.wing, size: this.plan.size, labels: { ...this.plan.labels } };
   }
 
   get wing(): number {
     return this.plan.wing;
+  }
+
+  get size(): OfficeSize {
+    return this.plan.size;
   }
 
   /** Hangs a sign over a desk, or takes it down (no text). What it did, for the toast, or why it couldn't. */
@@ -58,6 +62,22 @@ export class FloorPlanStore {
     this.plan.wing--;
     this.save();
     return desks.map((d) => d.id);
+  }
+
+  /**
+   * Builds the office to `size` (whole desk islands), or refuses while someone's at a desk the
+   * smaller office wouldn't have (`taken`). The desks an island takes with it, or why not; an
+   * empty list when it was already that size.
+   */
+  resize(sizeRaw: unknown, taken: (deskId: string) => boolean): string[] | string {
+    const size = officeSize(sizeRaw);
+    if (size === this.plan.size) return [];
+    const retiring = DESKS.filter((d) => deskInSize(d, this.plan.size) && !deskInSize(d, size));
+    const busy = retiring.find((d) => taken(d.id));
+    if (busy) return `Someone's at ${DESK_BY_ID.get(busy.id)?.label ?? 'a desk'}: send them home before making the office ${OFFICE_SIZES[size].label.toLowerCase()}`;
+    this.plan.size = size;
+    this.save();
+    return retiring.map((d) => d.id);
   }
 
   private load(): FloorPlan {
