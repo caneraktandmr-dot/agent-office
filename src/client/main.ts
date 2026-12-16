@@ -2,6 +2,7 @@ import './style.css';
 import { Net } from './net';
 import { DesktopNotifier } from './notify';
 import { store, loadProfile, loadSettings } from './state';
+import { loadModel } from './world/models';
 import { PlayerController, groundAt } from './player';
 import { Hands } from './world/hands';
 import { Confetti } from './world/confetti';
@@ -202,6 +203,13 @@ const frame = frameLoop(ctx, loading);
 function boot() {
   parts.net.connect();
   requestAnimationFrame(frame);
+  // Test: load a Quaternius base character to verify GLTF loading
+  loadModel('quaternius-male').then((m) => {
+    m.scene.position.set(2, 0, 2);
+    m.scene.scale.setScalar(1);
+    ctx.scene.add(m.scene);
+    console.log('Quaternius male loaded');
+  }).catch((e) => console.error('Quaternius male load failed', e));
 }
 
 /** Who you're signed in as. With an account of your own, your name is that account's. */
