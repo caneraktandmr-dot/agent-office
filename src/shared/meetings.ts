@@ -66,6 +66,16 @@ export const MEETING_PATTERNS: Record<MeetingPattern, PatternDef> = {
     roundsNote: 'An attack and a fix per round; it ends early when red finds nothing more.',
     output: (slug) => `docs/reviews/${slug}.md`,
   },
+  standup: {
+    icon: '☀️',
+    label: 'Morning standup',
+    blurb: 'Each worker checks one slice of the floor — what landed yesterday, what is queued today, what is blocked — and the facilitator writes the day’s summary.',
+    roles: ['Facilitator', 'Yesterday', 'Today', 'Blockers', 'Risks'],
+    seats: { min: 2, max: 5, default: 3 },
+    rounds: { min: 2, max: 2, default: 2 },
+    stages: ['Updates', 'Summary'],
+    output: (slug) => `docs/meetings/${slug}.md`,
+  },
   review: {
     icon: '🔍',
     label: 'Review panel',

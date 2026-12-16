@@ -338,3 +338,31 @@ test('a pattern with a set number of rounds says so, and names them; a range is 
   assert.equal(f.start({ pattern: 'lead', rounds: 5 }), undefined);
   assert.equal(f.room.state().current!.rounds, 3);
 });
+
+test('a morning standup reports by lens, then the facilitator writes the summary', (t) => {
+  const f = fixture(); t.after(() => f.close());
+  assert.equal(f.start({ pattern: 'standup', prompt: 'Morning standup for this floor', output: 'docs/standup.md', rounds: 9 }), undefined);
+  let m = f.room.state().current!;
+  assert.deepEqual([m.rounds, m.seats.map((s) => s.role)], [2, ['Facilitator', 'Yesterday', 'Today']]);
+  // Round 1: everyone but the facilitator reports, through their lens.
+  assert.deepEqual(m.turns.map((x) => [x.seat, x.doing]), [[1, 'reporting'], [2, 'reporting']]);
+  assert.match(f.prompts[1].text, /Round 1 of 2, reporting\.[\s\S]*through your lens: Yesterday/);
+  assert.match(f.prompts[2].text, /through your lens: Today/);
+  f.settle();
+  f.take(1, '- PR #12 merged');
+  f.take(2, '- Queue: fix the flaky test');
+  m = f.room.state().current!;
+  assert.equal(m.round, 2);
+  assert.deepEqual(m.turns.map((x) => [x.seat, x.file]), [[0, 'docs/standup.md']]);
+  assert.match(f.prompts.at(-1)!.text, /writing the summary/);
+  f.take(0, '# Morning\n\nYesterday: PR #12 merged.');
+  m = f.room.state().current!;
+  assert.equal(m.status, 'done');
+  assert.match(readFileSync(path.join(f.dir, 'docs/standup.md'), 'utf8'), /Yesterday/);
+});
+
+test('a two-worker standup gives its one reporter every lens', (t) => {
+  const f = fixture(); t.after(() => f.close());
+  assert.equal(f.start({ pattern: 'standup', prompt: 'Morning standup', roles: ['Facilitator', 'Yesterday'] }), undefined);
+  assert.match(f.prompts[1].text, /Yesterday, today and blockers/);
+});
