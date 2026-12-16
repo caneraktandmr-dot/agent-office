@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { MAX_DECOR, checkImageUrl, sanitizePlacement, type Decoration } from '../shared/decor.js';
+import { MAX_DECOR, checkImageUrl, isVideoUrl, sanitizePlacement, type Decoration } from '../shared/decor.js';
 
 /** The pictures on the office walls, saved in .agent-office/decor.json. */
 export class Decor {
@@ -79,6 +79,8 @@ export class Decor {
 export type ImageResult = { type: string; body: Buffer } | { status: number; error: string };
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+/** A wall video is fetched whole (each browser plays its own copy), so it gets a bigger allowance. */
+const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
 const CACHE_BYTES = 96 * 1024 * 1024;
 const CACHE_MS = 30 * 60_000;
 const TIMEOUT_MS = 12_000;
@@ -86,6 +88,8 @@ const TIMEOUT_MS = 12_000;
 /** Recognizes common image formats from their first bytes, for hosts that don't say. */
 function sniff(b: Buffer): string | undefined {
   const at = (i: number, s: string) => b.subarray(i, i + s.length).toString('latin1') === s;
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'video/webm';
+  if (at(4, 'ftyp')) return 'video/mp4';
   if (at(0, '\x89PNG')) return 'image/png';
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   if (at(0, 'GIF8')) return 'image/gif';
@@ -130,7 +134,8 @@ export class ImageProxy {
         redirect: 'follow',
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
-          accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5',
+          accept:
+            'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,video/mp4,video/webm,video/*;q=0.7,*/*;q=0.5',
           'user-agent': 'Mozilla/5.0 (compatible; agent-office; +https://github.com/AgentSystemLabs/agent-office)',
         },
       });
@@ -146,11 +151,14 @@ export class ImageProxy {
     let type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
     if (type === 'text/html' || type === 'application/xhtml+xml') {
       void res.body?.cancel().catch(() => {});
-      return { status: 415, error: 'That link is a web page, not an image. Right-click the picture and choose “Copy image address”.' };
+      return { status: 415, error: 'That link is a web page, not an image or a video. Right-click the picture and choose “Copy image address”.' };
     }
-    if (Number(res.headers.get('content-length')) > MAX_IMAGE_BYTES) {
+    const cap = isVideoUrl(url) || type.startsWith('video/') ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    const capMsg = () =>
+      cap === MAX_VIDEO_BYTES ? 'That video is over 60 MB. Try a shorter one.' : 'That image is over 15 MB. Try a smaller one.';
+    if (Number(res.headers.get('content-length')) > cap) {
       void res.body?.cancel().catch(() => {});
-      return { status: 413, error: 'That image is over 15 MB. Try a smaller one.' };
+      return { status: 413, error: capMsg() };
     }
     const chunks: Buffer[] = [];
     let size = 0;
@@ -160,9 +168,9 @@ export class ImageProxy {
         const { done, value } = await reader.read();
         if (done) break;
         size += value.length;
-        if (size > MAX_IMAGE_BYTES) {
+        if (size > cap) {
           await reader.cancel().catch(() => {});
-          return { status: 413, error: 'That image is over 15 MB. Try a smaller one.' };
+          return { status: 413, error: capMsg() };
         }
         chunks.push(Buffer.from(value));
       }
@@ -170,9 +178,9 @@ export class ImageProxy {
       return { status: 502, error: `${host} stopped sending the image halfway` };
     }
     const body = Buffer.concat(chunks);
-    if (!type.startsWith('image/')) {
+    if (!type.startsWith('image/') && !type.startsWith('video/')) {
       const sniffed = sniff(body);
-      if (!sniffed) return { status: 415, error: `That link isn't an image${type ? ` (it's ${type})` : ''}` };
+      if (!sniffed) return { status: 415, error: `That link isn't an image or a video${type ? ` (it's ${type})` : ''}` };
       type = sniffed;
     }
     const entry = { type, body, at: Date.now() };
