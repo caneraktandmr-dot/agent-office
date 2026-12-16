@@ -5,6 +5,35 @@ import { mesh, toon, toonUnique } from '../toon';
 // What people hold and carry (a mug of coffee, a drink, a cigarette, a box of their things), and taking
 // off what they wore.
 
+/** A human body's details, hung off `body`: shoulders joining the arms to the torso, a neck, the hips, and a shoe at the end of each leg. */
+export function humanDetails(body: THREE.Object3D, shirt: THREE.Material, skin: THREE.Material, pants: THREE.Material, ink: THREE.Material, legs: THREE.Object3D[]) {
+  for (const sx of [-1, 1]) body.add(mesh(new THREE.SphereGeometry(0.075, 12, 10), shirt, sx * 0.185, 1.44, 0));
+  body.add(mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.12, 12), skin, 0, 1.57, 0));
+  const hips = mesh(new THREE.SphereGeometry(0.16, 14, 10), pants, 0, 0.94, 0);
+  hips.scale.set(1.22, 0.7, 0.82);
+  body.add(hips);
+  for (const leg of legs) leg.add(mesh(new THREE.BoxGeometry(0.115, 0.075, 0.26), ink, 0, -0.862, 0.055));
+}
+
+/** The face on a head: eyes, cheeks and a smile, and the talking mouth over the smile (see Person). */
+export function face(head: THREE.Object3D, ink: THREE.Material): { smile: THREE.Mesh; mouth: THREE.Mesh } {
+  for (const sx of [-1, 1]) {
+    head.add(mesh(new THREE.SphereGeometry(0.055, 10, 8), ink, sx * 0.12, 0.02, 0.3, false));
+    head.add(mesh(new THREE.SphereGeometry(0.05, 10, 8), toon('#ff9f9f'), sx * 0.2, -0.08, 0.27, false));
+  }
+  const smile = mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 12, Math.PI), ink, 0, -0.08, 0.32, false);
+  smile.rotation.z = Math.PI;
+  head.add(smile);
+  // Talking mouth: a flattened ball pressed into the face, scaled open and shut with the voice.
+  const mouth = mesh(new THREE.SphereGeometry(1, 16, 12), toon('#7a2635'), 0, -0.1, 0.295, false);
+  const tongue = mesh(new THREE.SphereGeometry(1, 12, 10), toon('#ff8fa3'), 0, -0.5, 0, false);
+  tongue.scale.set(0.6, 0.45, 1.15);
+  mouth.add(tongue);
+  mouth.visible = false;
+  head.add(mouth);
+  return { smile, mouth };
+}
+
 /** A full mug of coffee standing on y = 0, with its handle on the -x side. */
 export function coffeeMug(scale = 1): THREE.Group {
   const mug = new THREE.Group();

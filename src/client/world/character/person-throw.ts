@@ -4,6 +4,10 @@ import { DOWN, type PersonRig } from './rig';
 
 const hands = new THREE.Vector3();
 const armDir = new THREE.Vector3();
+/** A human person's shoulder (see Person's constructor): how high, how far out from the middle, and how long the arm is to the hand. */
+const SHOULDER = 1.42;
+const SHOULDER_X = 0.235;
+const HAND_REACH = 0.62;
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 
@@ -79,22 +83,22 @@ export function throwStep(rig: PersonRig, o: Oche, dt: number) {
   }
   const prop = o.prop;
   const rest = (arm: THREE.Object3D, sx: number, at: THREE.Vector3) => {
-    armDir.set(at.x - sx, at.y - 0.9, at.z).normalize();
+    armDir.set(at.x - sx, at.y - SHOULDER, at.z).normalize();
     arm.quaternion.setFromUnitVectors(DOWN, armDir);
   };
   if (o.game === 'darts') {
     const at = out >= 0 ? v1.copy(DART_AIM).lerp(DART_BACK, o.top).lerp(DART_OUT, out) : v1.copy(DART_AIM).lerp(DART_BACK, o.back);
-    rest(rig.armL, -0.33, at);
+    rest(rig.armL, -SHOULDER_X, at);
     // The dart's held by the barrel in the fist, at the end of the arm, pointing out and a little up.
-    armDir.set(at.x + 0.33, at.y - 0.9, at.z).normalize();
-    prop.position.set(-0.33, 0.9, 0).addScaledVector(armDir, 0.38);
+    armDir.set(at.x + SHOULDER_X, at.y - SHOULDER, at.z).normalize();
+    prop.position.set(-SHOULDER_X, SHOULDER, 0).addScaledVector(armDir, HAND_REACH);
     prop.position.z += 0.09;
     prop.rotation.set(-0.12, 0, 0);
   } else {
     const phi = out >= 0 ? THREE.MathUtils.lerp(THREE.MathUtils.lerp(AXE_ARC.aim, AXE_ARC.back, o.top), AXE_ARC.end, out) : THREE.MathUtils.lerp(AXE_ARC.aim, AXE_ARC.back, o.back);
     const at = v1.copy(axeHands(phi));
-    rest(rig.armL, -0.33, v2.set(at.x - 0.03, at.y + 0.03, at.z));
-    rest(rig.armR, 0.33, v2.set(at.x + 0.03, at.y - 0.05, at.z));
+    rest(rig.armL, -SHOULDER_X, v2.set(at.x - 0.03, at.y + 0.03, at.z));
+    rest(rig.armR, SHOULDER_X, v2.set(at.x + 0.03, at.y - 0.05, at.z));
     prop.position.copy(at);
     prop.rotation.set(Math.PI / 2 - phi - AXE_WRIST, 0, 0);
     // Leaning into it, down the lane.

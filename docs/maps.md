@@ -2,9 +2,20 @@
 
 Back to the [README](../README.md).
 
-The office is one map the building can be. Under **⚙️ Settings → 🏢 Building → Map**, anyone can change it for everyone, on every floor: to the **🏰 Castle**, to the **🚀 Space station**, or to a map of your own. Everything that makes the office work comes along: the workers and their terminals, the issues and PR boards, the task queue and its agent, the services board, meetings, the merge gong, the budget and the limits. Workers keep their seats, since every map places the same seats (see [Seats](#seats)), so a map can change while they work.
+The office is one map the building can be. Under **⚙️ Settings → 🏢 Building → Map**, anyone can change it for everyone, on every floor: to the **🏢 Modern office**, to the **🏰 Castle**, to the **🚀 Space station**, or to a map of your own. Everything that makes the office work comes along: the workers and their terminals, the issues and PR boards, the task queue and its agent, the services board, meetings, the merge gong, the budget and the limits. Workers keep their seats, since every map places the same seats (see [Seats](#seats)), so a map can change while they work.
 
 The office has plenty of its own that a map doesn't (the elevator, the balcony, the rooftop bar, the lounge, the dog, pictures on the walls). On another map you go to another project from the floor list in the top-left corner (or **☰ → Floors**), and each project's hall is dressed in its own colors: the castle's banners and shields, the station's lines of light.
+
+## The modern office
+
+A real office, the kind you'd tour: a wide hall floored in big light-grey stone tiles, under a dark slatted ceiling with lines of warm light let in between the slats. The north wall is factory glazing, black-framed, looking out over a hazy city. The other walls are walnut panelling and a grey stone feature wall, with walnut lockers by the way in, palms in the corners, a whiteboard and a display on the walls, and a coffee machine that perks a worker up like the office's own.
+
+- **Your desk.** In the south-west corner, on a walnut desk with a monitor, is a high-backed leather chair. You arrive in it (if nobody else is sitting there). **E** at it sits you back down, and the project's name is on the wall behind it.
+- **The line.** As in the castle, a worker that's done or waiting on you comes and lines up before your desk, the one that has waited longest at the front, and from the chair **E**, **P**, **O** and **X** are for whoever's first in line.
+- **The office manager** stands by the way in. Speak to them (**E** by them, or **E** from your chair when nobody's in line) and say what a new worker should do: it walks to the first free seat and gets started. A worker the task queue sends comes in through the sliding doors, which open as you come up to them.
+- **The benches.** Two U-shaped clusters of oak benches, white privacy screens down the middle of each and a black mesh chair, laptop, PC tower and mug at every place. The seats toward the middle of the hall fill first; the rest come out when they're all taken, as the office's bean bags do.
+- **The boards** are displays high on the side walls, a board agent at a sleek stand under each of the issues, queue and PR boards. The **meeting table** is a round oak top on a steel base on the east side, on a rug, with its display on a stand behind it. The merge gong is by the west wall.
+- **What's different.** Everything is lit for real: daylight through the glazing, long shadows from a low sun, and warm light from the ceiling and the pendants. The office manager, like you, is a person at human proportions.
 
 ## The castle
 
@@ -71,7 +82,7 @@ The station works the same way. This one has a quieter crew: no First Officer, a
 }
 ```
 
-To change the lists (move a pillar, resize the hall and everything in it), start from a copy of the whole map instead: [`docs/maps/castle.json`](maps/castle.json) is the castle, as a map of your own called *My castle*, and [`docs/maps/station.json`](maps/station.json) the station, as *My station*. Copy one into the folder and it's in Settings; change what you like from there.
+To change the lists (move a pillar, resize the hall and everything in it), start from a copy of the whole map instead: [`docs/maps/showroom.json`](maps/showroom.json) is the modern office, as a map of your own called *My office*, [`docs/maps/castle.json`](maps/castle.json) is the castle, as a map of your own called *My castle*, and [`docs/maps/station.json`](maps/station.json) the station, as *My station*. Copy one into the folder and it's in Settings; change what you like from there.
 
 Or write one from nothing. This is about the least a map can be: a hall, a door, tables to seat 32, the board agents, a meeting table and the four boards. Everything else (the throne, the line, the herald, the props) is optional:
 
@@ -119,7 +130,7 @@ A map that won't load (bad JSON, something outside the hall, too few seats, a pr
 | `id` | Lowercase letters, digits and dashes, up to 40. The building's pick is saved by it. **Required.** |
 | `name`, `icon`, `description` | What Settings shows. `name` is **required**. |
 | `extends` | Another map's `id` to start from. |
-| `style` | Which builder puts it up: `"castle"` (a stone hall) or `"station"` (a space station). Each has props of its own (see [Props](#props)); a castle can have a dungeon, a station an airlock. **Required.** |
+| `style` | Which builder puts it up: `"showroom"` (a modern office), `"castle"` (a stone hall) or `"station"` (a space station). Each has props of its own (see [Props](#props)); a castle can have a dungeon, a station an airlock. **Required.** |
 | `hall` | `{ width, length, height }`: the room (8 to 110 m either way), and how high its walls are (4 to 40 m). **Required.** |
 | `spawn` | `{ x, z, rotY }`: where you stand when you arrive and the throne's taken. Without it, at the door, facing the middle. |
 | `door` | `{ x, z }`: just inside the way in and out. The doorway goes in the nearest wall; workers come in and go home through it. **Required.** |
@@ -132,7 +143,7 @@ A map that won't load (bad JSON, something outside the hall, too few seats, a pr
 | `boards` | `{ issues, queue, pulls, services }`, each `{ x, y, z, rotY, width, height, label? }`: the boards on the walls, `rotY` the way each faces. **Required.** |
 | `props` | `[{ kind, x, z, … }]`: everything else, from the list below. |
 | `agents` | `{ outfit: "peasant" \| "none", ageMinutes }`: how the workers dress, and how many minutes of work until they look spent (`0`, the default: never). |
-| `palette` | CSS colors: a castle's `{ stone, floor, carpet, wood, trim }`, a station's `{ hull, deck, panel, metal, glow }`. The castle's banners and shields, and the station's lines of light, take each floor's own color. |
+| `palette` | CSS colors: a modern office's `{ floor, stone, wood, panel, metal, glow }`, a castle's `{ stone, floor, carpet, wood, trim }`, a station's `{ hull, deck, panel, metal, glow }`. The castle's banners and shields, the station's lines of light, and the office's display glow take each floor's own color. |
 | `dungeon` | A dungeon under the hall, on a castle: see [The dungeon](#the-dungeon). Optional (`null` takes the castle's away). |
 | `airlock` | An airlock in a wall, on a station: see [The airlock](#the-airlock). Optional (`null` takes the station's away, and its `sendHome` has to go with it). |
 | `sendHome` | What happens to a worker sent home: see [Sending workers home](#sending-workers-home). Without it (or `null`), it packs up and walks out of the door. |
@@ -183,6 +194,25 @@ A station's:
 | `table` | A console table with nothing to sit at, `width` by `length`. |
 
 Give a `lamp` `"light": true` and it lights the deck for real (the first six do; the rest glow).
+
+A modern office's:
+
+| `kind` | What it is |
+| --- | --- |
+| `window` | Factory glazing cut through the wall it's on (within 1 m of one), its sill at `y`, `width` by `height`: the city shows through it. Black steel frame, mullions and a stone sill. |
+| `lockers` | A run of walnut lockers against a wall, `width` wide and `height` tall. |
+| `palm` | An executive palm in a pot. `scale` sizes it. |
+| `planter` | A long planter trough with clipped greenery, `width` wide. |
+| `divider` | A freestanding white acoustic screen, `width` wide. |
+| `printer` | An office printer on its stand. |
+| `lamp` | A linear pendant light hanging from the ceiling down to `y`. Give it `"light": true` and it lights the room for real (the first six do; the rest glow). |
+| `screen` | A display on a wall, its middle at `y`, `width` by `height`, facing `rotY`. |
+| `whiteboard` | A whiteboard on a wall, its middle at `y`, `width` by `height`, with a marker tray. |
+| `gong` | The merge gong (one at most). |
+| `dispenser` | A coffee machine: **E** for a cup that perks you up, like the office's coffee. |
+| `table` | A console table with nothing to sit at, `width` by `length`. |
+| `rug` | A rug on the floor, `width` by `length`; you walk over it. |
+| `sofa` | A low lounge sofa. |
 
 ### The dungeon
 
@@ -271,8 +301,9 @@ A map without a dungeon can still have a script: a guard who walks each worker t
 
 ## Adding to the code
 
-- **The model** is in [`src/shared/maps/`](../src/shared/maps): `types.ts` is the schema, `index.ts` checks a config and works out its plan (every seat, the line, the tables and the meeting table with what was left out filled in, the boards and what's in the way for walking round), `props.ts` has the castle's props, the floor each takes and how high it reaches (`station-props.ts`, the station's), and `castle.ts` and `station.ts` are the castle and the station ([`docs/maps/castle.json`](maps/castle.json) and [`station.json`](maps/station.json) are written from them: `UPDATE_CASTLE_JSON=1 node --import tsx --test tests/maps.test.ts`). The server keeps the building's pick in `.agent-office/map.json` ([`src/server/maps.ts`](../src/server/maps.ts)) and checks where people sit against the map.
-- **A new prop kind** is its name in its style's kinds (`PROP_KINDS` in `props.ts` for a castle, `STATION_PROP_KINDS` in `station-props.ts` for a station), the floor it takes and how high it reaches beside them, and how it looks in the style's builder's `PROPS` table ([`src/client/world/castle/props.ts`](../src/client/world/castle/props.ts), [`src/client/world/station/props.ts`](../src/client/world/station/props.ts)), which won't compile without it.
+- **The model** is in [`src/shared/maps/`](../src/shared/maps): `types.ts` is the schema, `index.ts` checks a config and works out its plan (every seat, the line, the tables and the meeting table with what was left out filled in, the boards and what's in the way for walking round), `props.ts` has the castle's props, the floor each takes and how high it reaches (`station-props.ts`, the station's, and `showroom-props.ts`, the modern office's), and `showroom.ts`, `castle.ts` and `station.ts` are the modern office, the castle and the station ([`docs/maps/showroom.json`](maps/showroom.json), [`castle.json`](maps/castle.json) and [`station.json`](maps/station.json) are written from them: `UPDATE_CASTLE_JSON=1 node --import tsx --test tests/maps.test.ts`). The server keeps the building's pick in `.agent-office/map.json` ([`src/server/maps.ts`](../src/server/maps.ts)) and checks where people sit against the map.
+- **A new prop kind** is its name in its style's kinds (`PROP_KINDS` in `props.ts` for a castle, `STATION_PROP_KINDS` in `station-props.ts` for a station, `SHOWROOM_PROP_KINDS` in `showroom-props.ts` for the modern office), the floor it takes and how high it reaches beside them, and how it looks in the style's builder's `PROPS` table ([`src/client/world/castle/props.ts`](../src/client/world/castle/props.ts), [`src/client/world/station/props.ts`](../src/client/world/station/props.ts), [`src/client/world/showroom/props.ts`](../src/client/world/showroom/props.ts)), which won't compile without it.
+- **The modern office** is built in [`src/client/world/showroom/`](../src/client/world/showroom): `shell.ts` (the tiled floor, the walls with the glazing and the way in cut through them, the slatted ceiling and the sliding doors), `seats.ts` (the oak benches, the board agents' stands, the meeting table and your desk), `props.ts`, `boards.ts`, `people.ts`, and `kit.ts`/`textures.ts` for what they build and paint with. It's built with real materials (`MeshStandardMaterial`) rather than the cartoon shading the castle and the station use, so the room reads like a photographed office.
 - **The station** is built in [`src/client/world/station/`](../src/client/world/station): `shell.ts` (the deck, the hull and what's cut through it, from the plan's `openings`), `airlock.ts`, `seats.ts`, `boards.ts`, `props.ts`, `people.ts`, and `space.ts` with `planets.ts` for what's outside. Space is drawn first, behind everything and without depth, and rides along with your eye; a curtain round it hides the office's own sky.
 - **A new style** is its name in `MAP_STYLES`, its props in `STYLE_PROPS` (`shared/maps/index.ts`), and a builder in [`src/client/world/styles.ts`](../src/client/world/styles.ts) that turns a plan into a `World` ([`src/client/world/world.ts`](../src/client/world/world.ts)): a scene group, colliders, what can be used, a view for every seat, the four boards, a walk grid, the ways in and out, its room (wall thickness, roofed or not), and optionally a gong, the meeting's board, a herald, a dungeon or an airlock, how it sounds, how it's lit (`mood`) and `dispose`. [`src/client/core/worlds.ts`](../src/client/core/worlds.ts), which puts it up, needs nothing else. The plan puts the seats, lecterns, meeting chairs and throne where the castle's furniture has them (a bench 0.85 m out from each place at a table, and so on), and that's what the workers walk round, so a new style builds its furniture there.
 - **Workers walking about** (lining up, coming back, running to their seats) is [`src/client/world/court.ts`](../src/client/world/court.ts), for any map other than the office.
