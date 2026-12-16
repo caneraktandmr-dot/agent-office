@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadConfig } from '../src/server/config.js';
@@ -19,7 +19,7 @@ function load(t: { after(fn: () => void): void }, ...argv: string[]) {
   console.error = (...args: unknown[]) => void errors.push(args.join(' '));
   delete process.env.AGENT_OFFICE_AGENT_ARGS;
   try {
-    return loadConfig(['--home', home, '--password', 'x', ...argv]);
+    return loadConfig(['--home', home, '--password', 'x', '--no-env', ...argv]);
   } finally {
     process.exit = exit;
     console.error = error;
@@ -61,4 +61,19 @@ test('TURN servers come from --turn and from AGENT_OFFICE_TURN', (t) => {
     { urls: 'turn:office.example.com:3478?transport=tcp', username: 'office', credential: 'p@ss' },
     { urls: 'turns:relay.example.com:5349' },
   ]);
+});
+
+test('--env reads the office password from a file, and a flag still wins over it', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-config-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'office.env');
+  writeFileSync(file, 'AGENT_OFFICE_PASSWORD=from-env-file\nPORT=4711\n');
+  const previous = process.env.AGENT_OFFICE_PASSWORD;
+  delete process.env.AGENT_OFFICE_PASSWORD;
+  t.after(() => {
+    if (previous !== undefined) process.env.AGENT_OFFICE_PASSWORD = previous;
+  });
+  const cfg = loadConfig(['--home', dir, '--no-open', '--env', file]);
+  assert.equal(cfg.password, 'from-env-file');
+  assert.equal(cfg.port, 4711);
 });

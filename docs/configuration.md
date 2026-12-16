@@ -36,6 +36,7 @@ agent-office [dir] [options]
       --city <name>       Put the office in a real city: its sun and live weather (open-meteo.com)
       --weather <kind>    Pin the weather: clear, cloudy, rain, storm, snow or fog
       --real-time-sky     Start the sky on the real clock, not a day an hour (env AGENT_OFFICE_SKY_CLOCK=real; ⚙️ Settings can switch it)
+      --env <file>        Read a .env file first, as KEY=value lines (see below)
 
 agent-office setup [--projects <dir>] [--project <owner/repo>]... [--home <dir>]
 
@@ -62,3 +63,16 @@ agent-office tunnel [office@address | url] [--port <n>] [--office-port <n>] [--n
   the worker stops it. Given an SSH address it opens the tunnel to the office too.
   See docs/tunnel.md.
 ```
+
+## A .env file
+
+Instead of a long command line, put the office's settings in a `.env` file where you start it, one `KEY=value` a line, and start `agent-office` as usual. `--env <file>` reads another file, and `--no-env` skips the one beside you.
+
+```
+PORT=4600
+AGENT_OFFICE_PASSWORD=change-me
+AGENT_OFFICE_CITY=Warsaw
+AGENT_OFFICE_MAX_WORKERS=4
+```
+
+The keys are the same variables the options name (`PORT`, `AGENT_OFFICE_PASSWORD`, `AGENT_OFFICE_PROJECTS`, `AGENT_OFFICE_BUDGET`, `AGENT_OFFICE_CITY` and the rest, see `agent-office --help`). A real environment variable wins over the file, and a flag on the command line wins over both. Lines starting with `#` are comments, `export KEY=value` works as a shell writes it, and a value wrapped in 'single' or "double" quotes keeps what is inside them. Keep the file out of git: it holds the office password.
