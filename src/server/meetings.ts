@@ -73,16 +73,12 @@ interface Part {
 }
 
 /**
- * The meeting room. A meeting seats 2–5 agents round the table, each with a role, and runs them
- * through the rounds of its pattern (shared/meetings.ts): in each step every worker with a part gets
- * it as a prompt, and the step is over when each of them has ended its turn with its part written to
- * the file it names. Checking the files, not the talk, is what moves a meeting on. It ends when the
- * output file is written, and stops early, saying why, when a worker won't write its part or when a
- * worker leaves. What the table has used is added up to be shown, and never stops it.
- *
- * Everyone at the table shares the meeting's own git worktree (in a git project). When it's done,
- * the office commits the output there, or for a review panel posts it on the pull request. The
- * workers stay at the table to be looked at until the room is cleared or the next meeting is called.
+ * The meeting room. A meeting seats 2–5 agents round the table, each with a role, and runs them through
+ * its pattern's rounds (shared/meetings.ts): each step hands its workers their parts, and is over when
+ * each has ended its turn with its part written to its file — checking the files, not the talk, moves it
+ * on. It ends when the output is written, and stops early, saying why, when a worker won't write its part
+ * or leaves. Everyone shares the meeting's git worktree (in a git project): when it's done the office
+ * commits the output there, or posts a review panel's review on the PR. Usage is tallied to be shown.
  */
 export class MeetingRoom {
   private current: Meeting | null = null;
@@ -458,8 +454,7 @@ export class MeetingRoom {
     await Promise.all(m.seats.filter((s) => s.workerId && here.has(s.workerId)).map((s) => this.workers.kill(s.workerId!)));
     const wt = m.worktree;
     if (!wt || !this.trees) return this.persist();
-    // Kept with the floor's state already (keepNotes): the notes, and a review panel's review, which
-    // is on the pull request now, go, so they don't count as work left behind.
+    // Kept already (keepNotes): the notes, and a review now on its PR, go, so they aren't work left behind.
     const cwd = this.cwd(m);
     const own = path.resolve(this.dir, '.agent-office', 'worktrees') + path.sep;
     for (const leftover of [m.notes, m.pattern === 'review' ? m.output : undefined]) {
@@ -518,6 +513,7 @@ export class MeetingRoom {
       mapreduce: `Round 1: each mapper does the task over its own parts. Round 2: the ${head} combines what they found into one result.`,
       redblue: `Each round the Red team attacks the change (bugs, security holes, edge cases) and the Blue team fixes what holds up. The ${head} writes it all up in the last round, which comes early if Red finds nothing more.`,
       review: `Round 1: each reviewer reviews the pull request through their own lens. Round 2: the ${head} merges the reviews into one, which the office posts on the pull request.`,
+      standup: `Round 1: everyone but the ${head} reports through their lens — Yesterday (what landed), Today (what is queued and being worked on), Blockers (who is waiting on a person or a thing). Round 2: the ${head} writes the morning summary.`,
     };
     const where = !m.worktree
       ? `You're in the project's folder, which other people use too: don't commit, push or switch branches.`
@@ -557,8 +553,7 @@ export class MeetingRoom {
   /** The parts of step `step` of round `round`, or null when that round has no such step. */
   private plan(m: Meeting, round: number, step: number): Part[] | null {
     const n = m.seats.length;
-    // Parts name their files by full path: a worktree sits inside the project's own folder, and an
-    // agent can take a relative path to be the project's (and then it's asked about writing outside).
+    // Parts name files by full path: a worktree sits inside the project, and a relative path can be taken for the project's own.
     const A = (rel: string) => path.join(this.cwd(m), rel);
     const note = (r: number, i: number) => `${m.notes}/r${r}-${i + 1}-${slugify(m.seats[i].role, 24)}.md`;
     const notes = (r: number, seats: number[]) => seats.map((i) => A(note(r, i))).join(', ');
@@ -628,6 +623,11 @@ export class MeetingRoom {
           }));
         }
         return [{ seat: 0, doing: 'writing the review', file: m.output, ask: this.say('meeting.review.combine', { findings: notes(1, all), exampleRole: m.seats[1]?.role ?? 'Security', output: A(m.output) }) }];
+      }
+      case 'standup': {
+        if (step > 1) return null;
+        if (round === 1) return all.slice(1).map((i) => ({ seat: i, doing: 'reporting', file: note(1, i), ask: this.say('meeting.standup.update', { lens: n === 2 ? 'Yesterday, today and blockers — all of it' : m.seats[i].role, file: A(note(1, i)) }) })); // two at the table: the one reporter covers every lens
+        return [{ seat: 0, doing: 'writing the summary', file: m.output, ask: this.say('meeting.standup.summarize', { updates: notes(1, all.slice(1)), output: A(m.output) }) }];
       }
     }
   }
