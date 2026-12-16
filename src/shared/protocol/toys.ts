@@ -6,6 +6,7 @@ import type { DogState } from '../dog.js';
 import type { CarSeat, CarState } from '../garage.js';
 import type { BallState } from '../hoop.js';
 import type { JukeboxState } from '../jukebox.js';
+import type { TvState } from '../tvlink.js';
 import type { WbElement, WbPointer } from '../whiteboard.js';
 
 export type DecorClientMsg =
@@ -14,6 +15,11 @@ export type DecorClientMsg =
   /** Move, resize, re-frame or swap the image of a picture. */
   | { t: 'decor.update'; id: string; decor: Partial<DecorPlacement> }
   | { t: 'decor.remove'; id: string };
+
+export type TvClientMsg =
+  /** Put a link up on the floor's TV (a YouTube or Vimeo video, a video file, or any page), or take it down. */
+  | { t: 'tv.play'; url: string }
+  | { t: 'tv.stop' };
 
 export type JukeboxClientMsg =
   /** Put a tune on the jukebox (a JUKEBOX_TUNES id), or a stream; with neither, turn it back on. */
@@ -84,6 +90,8 @@ export type ToysServerMsg =
   /** Someone in a car on your floor honked its horn. */
   | { t: 'car.honk'; car: number }
   | { t: 'jukebox'; state: JukeboxState }
+  /** What's up on your floor's office TV, and who put it there. */
+  | { t: 'tv'; state: TvState }
   /** Who's at the arcade cabinet on your floor now, and the building's high scores. */
   | { t: 'cabinet'; state: CabinetState }
   /** The game on your floor's cabinet, as its player sees it (sent to everyone else on the floor). */
