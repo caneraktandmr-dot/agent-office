@@ -3,6 +3,7 @@
 import type { CabinetFrame, CabinetState } from '../cabinet.js';
 import type { DecorPlacement, Decoration } from '../decor.js';
 import type { DogState } from '../dog.js';
+import type { CatState } from '../cat.js';
 import type { CarSeat, CarState } from '../garage.js';
 import type { BallState } from '../hoop.js';
 import type { JukeboxState } from '../jukebox.js';
@@ -77,10 +78,20 @@ export type DogClientMsg =
   /** Give the dog on your floor another coat (an index into DOG_COATS). */
   | { t: 'dog.coat'; coat: number };
 
+export type CatClientMsg =
+  /** Give the cat on your floor a stroke; it has to be within reach. */
+  | { t: 'cat.pet' }
+  /** Name the cat on your floor ('' gives it back its first name). */
+  | { t: 'cat.name'; name: string }
+  /** Give the cat on your floor another coat (an index into CAT_COATS). */
+  | { t: 'cat.coat'; coat: number };
+
 export type ToysServerMsg =
   | { t: 'decor'; items: Decoration[] }
   /** What the dog on your floor is up to now: sent at the start of each leg of its day. */
   | { t: 'dog'; dog: DogState }
+  /** What the cat on your floor is up to now: sent at the start of each leg of its day. */
+  | { t: 'cat'; cat: CatState }
   /** The basketball on your floor was picked up, thrown, or put back under the hoop. */
   | { t: 'ball'; ball: BallState }
   /** Someone got into one of your floor's cars, or out of one; `answer` to each car.enter and car.leave of yours, whether you got in or not. */

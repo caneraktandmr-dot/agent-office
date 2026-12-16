@@ -1,6 +1,7 @@
 // The building: its floors, going between them, and what each floor holds.
 
 import type { CabinetView } from '../cabinet.js';
+import type { CatState } from '../cat.js';
 import type { Decoration } from '../decor.js';
 import type { DogState } from '../dog.js';
 import type { FloorPlan } from '../floorplan.js';
@@ -114,6 +115,8 @@ export interface FloorView {
   services: ServicesState;
   /** The floor's dog; null in a building with no floors yet. */
   dog: DogState | null;
+  /** The floor's cat, next to the dog; null likewise. */
+  cat: CatState | null;
   /** What the lounge jukebox is playing. */
   jukebox: JukeboxState;
   /** What's up on the office TV, and who put it there. */
