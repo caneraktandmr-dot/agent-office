@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { AgentEffort, AgentProvider, GhPull, QueueTask, WorkerInfo, WorkerStatus, WorktreeCleanup } from '../shared/protocol.js';
 import { isAgentEffort, isAgentProvider } from '../shared/protocol.js';
+import { isAdvisorModel } from '../shared/providers.js';
 import { DESK_BY_ID, STATION_AGENT } from '../shared/layout.js';
 import { workerPr } from '../shared/status.js';
 import { landedWork, notLeaving } from './leave-on-merge.js';
@@ -136,6 +137,7 @@ export interface HireRequest {
   provider?: AgentProvider;
   model?: string;
   effort?: AgentEffort;
+  advisor?: string;
   /** Its own git worktree; undefined leaves it to the office (yes, in a git checkout). */
   worktree?: boolean;
   desk?: string;
@@ -150,6 +152,7 @@ export function readHireRequest(body: unknown, providers: AgentProvider[]): Hire
   if (b.provider !== undefined && (!isAgentProvider(b.provider) || !providers.includes(b.provider))) return `provider is one of ${providers.join(', ')}`;
   if (b.model !== undefined && (typeof b.model !== 'string' || !b.model.trim() || b.model.length > 200)) return 'model is a model name';
   if (b.effort !== undefined && !isAgentEffort(b.effort)) return 'effort is one of low, medium, high, xhigh, max';
+  if (b.advisor !== undefined && !isAdvisorModel(typeof b.advisor === 'string' ? b.advisor.trim() : b.advisor)) return 'advisor is a model (fable, opus, sonnet, haiku, a claude-* id) or none';
   if (b.worktree !== undefined && typeof b.worktree !== 'boolean') return 'worktree is true or false';
   // Board kiosks and the meeting table seat their own: see station.prompt and meetings.ts.
   const seat = typeof b.desk === 'string' ? DESK_BY_ID.get(b.desk) : undefined;
@@ -160,6 +163,7 @@ export function readHireRequest(body: unknown, providers: AgentProvider[]): Hire
     ...(b.provider !== undefined ? { provider: b.provider as AgentProvider } : {}),
     ...(typeof b.model === 'string' ? { model: b.model.trim() } : {}),
     ...(b.effort !== undefined ? { effort: b.effort as AgentEffort } : {}),
+    ...(typeof b.advisor === 'string' ? { advisor: b.advisor.trim() } : {}),
     ...(typeof b.worktree === 'boolean' ? { worktree: b.worktree } : {}),
     ...(typeof b.desk === 'string' ? { desk: b.desk } : {}),
     ...(b.issue !== undefined ? { issue: b.issue as number } : {}),

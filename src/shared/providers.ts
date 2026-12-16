@@ -171,6 +171,8 @@ export interface ProviderMeta {
   models?: ModelField;
   /** Takes a reasoning effort picked for each worker. */
   takesEffort?: boolean;
+  /** Takes an advisor model the worker consults at hard points (Claude's --advisor). */
+  takesAdvisor?: boolean;
   /** What it calls its reasoning effort, when that isn't "Effort". */
   effortLabel?: string;
   /** Why it has no model or effort to pick, for the hire dialog to say. */
@@ -204,6 +206,7 @@ export const PROVIDER_META: Record<AgentProvider, ProviderMeta> = {
       hint: 'The cost panel tracks each model separately.',
     },
     takesEffort: true,
+    takesAdvisor: true,
     usage: { tracked: true, note: 'Office usage and budget track Claude Code.' },
   },
   opencode: {
@@ -374,6 +377,21 @@ export function savedModel(provider: unknown, model: unknown): string | undefine
 /** A saved reasoning effort, when `provider` takes one. */
 export function savedEffort(provider: unknown, effort: unknown): AgentEffort | undefined {
   return takesEffort(provider) && isAgentEffort(effort) ? effort : undefined;
+}
+
+/** Whether an advisor model can be picked for a worker on `provider` (Claude's --advisor). */
+export function takesAdvisor(provider: unknown): boolean {
+  return !!providerMeta(provider)?.takesAdvisor;
+}
+
+/** An advisor a Claude worker can be given: a model alias or claude-* id, or none (advisor off). */
+export function isAdvisorModel(value: unknown): value is string {
+  return typeof value === 'string' && (value === 'none' || isClaudeModel(value) || /^claude-[\w.-]+$/i.test(value));
+}
+
+/** A saved advisor, when `provider` takes one. */
+export function savedAdvisor(provider: unknown, advisor: unknown): string | undefined {
+  return takesAdvisor(provider) && isAdvisorModel(advisor) ? advisor : undefined;
 }
 
 /** "a, b or c": the names of the providers that `has` holds for, in the table's order. */
