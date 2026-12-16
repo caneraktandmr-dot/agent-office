@@ -49,8 +49,8 @@ interface Arm {
 export class Hands {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(55, 1, 0.01, 5);
-  private sleeve: THREE.MeshToonMaterial;
-  private skin: THREE.MeshToonMaterial;
+  private sleeve: THREE.MeshStandardMaterial;
+  private skin: THREE.MeshStandardMaterial;
   private right: Arm;
   private left: Arm;
   private reachT = -1;
@@ -83,7 +83,7 @@ export class Hands {
   private ladderK = 0;
   private poleK = 0;
   private cig: THREE.Group;
-  private ember: THREE.MeshToonMaterial;
+  private ember: THREE.MeshStandardMaterial;
   /** Each light, and how bright it is where it's brightest. */
   private lights: [THREE.Light, number][] = [];
   private lightLevel = 1;

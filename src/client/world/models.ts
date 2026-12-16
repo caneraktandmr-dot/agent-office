@@ -13,6 +13,9 @@ import loungeUrl from '../models/lounge.glb?url';
 import plantsUrl from '../models/plants.glb?url';
 import { toon } from './toon';
 
+const qMaleUrl = '/models/quaternius/Superhero_Male_FullBody.gltf';
+const qFemaleUrl = '/models/quaternius/Superhero_Female_FullBody.gltf';
+
 // The things in the world modelled in Blender rather than built in code. Each .glb is exported by a
 // script in blender/scripts/ (blender/README.md has the conventions they keep); add it here by name.
 // `preload` ones are loaded before the world is built, for builders that take theirs with model();
@@ -28,6 +31,8 @@ const MODELS = {
   kitchen: { url: kitchenUrl, preload: true },
   lounge: { url: loungeUrl, preload: true },
   plants: { url: plantsUrl, preload: true },
+  'quaternius-male': { url: qMaleUrl, preload: false },
+  'quaternius-female': { url: qFemaleUrl, preload: false },
 } satisfies Record<string, { url: string; preload: boolean }>;
 
 export type ModelName = keyof typeof MODELS;

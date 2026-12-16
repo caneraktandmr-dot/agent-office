@@ -137,7 +137,7 @@ export function putDownGlass(g: THREE.Group) {
 }
 
 /** A cigarette, lit end toward +z, and the material of its glowing tip. */
-export function cigarette(): { group: THREE.Group; ember: THREE.MeshToonMaterial } {
+export function cigarette(): { group: THREE.Group; ember: THREE.MeshStandardMaterial } {
   const group = new THREE.Group();
   group.add(mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8).rotateX(Math.PI / 2), toon('#fffaf3'), 0, 0, 0.01, false));
   group.add(mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.045, 8).rotateX(Math.PI / 2), toon('#e9a03b'), 0, 0, -0.07, false));
