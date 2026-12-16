@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { AGENT_PROVIDERS, PROVIDER_META, isAgentEffort, providerMeta, providerNames, type AgentProvider } from '../shared/providers.js';
+import { AGENT_PROVIDERS, PROVIDER_META, isAdvisorModel, isAgentEffort, providerMeta, providerNames, type AgentProvider } from '../shared/providers.js';
 
 /**
  * Finds the provider represented by the configured executable.  Keep this deliberately based on
@@ -36,4 +36,12 @@ export function validateWorkerEffort(kind: 'agent' | 'shell', provider: AgentPro
   if (kind === 'shell') return 'Shell workers do not have a reasoning effort';
   if (!providerMeta(provider)?.takesEffort) return `Reasoning effort can only be selected for ${providerNames((m) => !!m.takesEffort)} workers`;
   return isAgentEffort(effort) ? undefined : 'Invalid effort (expected low, medium, high, xhigh or max)';
+}
+
+/** An advisor model for a worker: the stronger model it consults at hard points (Claude's --advisor), or none for off. */
+export function validateWorkerAdvisor(kind: 'agent' | 'shell', provider: AgentProvider | undefined, advisor: unknown): string | undefined {
+  if (advisor === undefined) return undefined;
+  if (kind === 'shell') return 'Shell workers do not have an advisor model';
+  if (!providerMeta(provider)?.takesAdvisor) return `An advisor model can only be selected for ${providerNames((m) => !!m.takesAdvisor)} workers`;
+  return isAdvisorModel(advisor) ? undefined : 'Invalid advisor model (expected fable, opus, sonnet, haiku, a claude-* id, or none)';
 }

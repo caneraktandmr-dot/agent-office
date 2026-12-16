@@ -1107,6 +1107,21 @@ test('a worker nobody picked a model for starts on the office default, and a boa
   assert.deepEqual([desk.provider, desk.model, desk.effort], ['claude', undefined, undefined]);
   const [own] = await waitFor(() => launches(desk.id), (l) => l.length === 1);
   assert.equal(own.args.includes('--model'), false);
+
+  // An advisor is Claude's alone: it rides along on the command line, and 'none' leaves it off.
+  const advised = workers.spawn('desk-2', 'Ada', 'Fix it', false, 'agent', 'claude', 'sonnet', undefined, undefined, undefined, [], undefined, 'fable');
+  assert.equal(typeof advised, 'object');
+  if (typeof advised === 'string') return;
+  assert.equal(advised.info.advisor, 'fable');
+  const [withAdvisor] = await waitFor(() => launches(advised.id), (l) => l.length === 1);
+  assert.equal(flag(withAdvisor.args, '--advisor'), 'fable');
+  const off = workers.spawn('desk-3', 'Ada', 'Fix it', false, 'agent', 'claude', 'sonnet', undefined, undefined, undefined, [], undefined, 'none');
+  assert.equal(typeof off, 'object');
+  if (typeof off === 'string') return;
+  const [without] = await waitFor(() => launches(off.id), (l) => l.length === 1);
+  assert.equal(without.args.includes('--advisor'), false);
+  // And a non-Claude worker refuses one outright.
+  assert.equal(typeof workers.spawn('desk-4', 'Ada', 'Fix it', false, 'agent', 'codex', undefined, undefined, undefined, undefined, [], undefined, 'fable'), 'string');
 });
 
 test('the queue agent is launched without file-editing tools, and board agents get office-queue on their PATH', async (t) => {
