@@ -6,6 +6,7 @@ import { agentRoutes } from './agents.js';
 import { authRoutes } from './auth.js';
 import { fileRoutes } from './files.js';
 import { githubRoutes } from './github.js';
+import { openbotRoutes } from './openbot.js';
 import { pageRoutes } from './pages.js';
 import { searchRoutes } from './search.js';
 import { serviceRoutes } from './services.js';
@@ -34,6 +35,8 @@ export const routes: readonly Route[] = [
   fileRoutes.changedFile,
   fileRoutes.docs,
   searchRoutes.search,
+  openbotRoutes.routines,
+  openbotRoutes.runRoutine,
   serviceRoutes.forwards,
   githubRoutes.github,
   pageRoutes.office,

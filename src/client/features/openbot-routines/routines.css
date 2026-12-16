@@ -1,0 +1,8 @@
+/* OpenBot routines, run from the office */
+.modal.routines { width: min(560px, 100%); }
+.routines-list { display: grid; place-items: center; min-height: 60px; }
+.routines-agent { align-self: start; margin: 14px 0 6px; font-size: 15px; }
+.routines-agent:first-child { margin-top: 0; }
+.routines-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; border-top: 2px dashed var(--muted); }
+.routines-row .svc-main { flex: 1; min-width: 0; }
+.routines-empty { font-weight: 700; color: var(--muted); }
