@@ -10,3 +10,6 @@
 .expand-rows { display: flex; gap: 8px; margin: 4px 0 12px; }
 .expand-rows span { flex: 1; text-align: center; padding: 8px 0; border: 3px dashed var(--muted); border-radius: 12px; font-weight: 800; color: var(--muted); }
 .expand-rows span.on { border-style: solid; border-color: var(--ink); background: var(--paper-2); color: var(--ink); }
+.expand-sizes { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+.expand-sizes .btn { text-align: left; font-size: 13px; }
+.expand-sizes .btn.on { background: var(--paper-2); border-color: var(--ink); font-weight: 900; }

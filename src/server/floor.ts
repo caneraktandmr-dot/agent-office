@@ -209,6 +209,7 @@ export class Floor {
       ctx.dshProfile,
     );
     this.workers.wing = () => this.plan.wing;
+    this.workers.size = () => this.plan.size;
 
     this.github = new GitHub(
       def.dir,
@@ -409,6 +410,7 @@ export class Floor {
       waiting: ws.filter((w) => w.kind === 'agent' && (w.status === 'needs_input' || (w.status === 'done' && !w.acked))).length,
       people: this.ctx.people(this),
       wing: this.plan.wing,
+      size: this.plan.size,
     };
   }
 

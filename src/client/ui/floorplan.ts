@@ -1,6 +1,6 @@
 import './floorplan.css';
 import { LABEL_IDEAS, MAX_LABEL, SIGN_COLORS, cleanLabel, rowDesks, signColor, signInk } from '../../shared/floorplan';
-import { DESK_BY_ID, WING } from '../../shared/layout';
+import { DESKS, DESK_BY_ID, OFFICE_SIZES, WING, deskInSize, type OfficeSize } from '../../shared/layout';
 import type { Net } from '../net';
 import { store } from '../state';
 import { h, openModal } from './dom';
@@ -123,6 +123,7 @@ export function openExpand(net: Net) {
       .map((d) => d.label)
       .join(' and ');
   const render = () => {
+    const fpSize = () => store.floorPlan.size;
     const level = store.floorPlan.wing;
     const full = level >= WING.rows;
     const next = level + 1;
@@ -133,6 +134,26 @@ export function openExpand(net: Net) {
       h('div.expand-rows', {}, ...Array.from({ length: WING.rows }, (_, i) => h('span', { class: i < level ? 'on' : '', title: names(i + 1) }, i < level ? '🪑🪑' : '· ·'))),
       full ? h('p.setting-note', {}, "It can't go back any further.") : h('p.setting-note', {}, `Knocking through brings ${names(next)}, each with its own sign to hang (press L at a desk).`),
       busy ? h('p.setting-note.bad', {}, `Someone's at ${busy.label}: send them home before walling that row up.`) : '',
+      h('p', {}, 'Office size — how much of the room is built, in whole desk islands:'),
+      h(
+        'div.expand-sizes',
+        {},
+        ...(Object.entries(OFFICE_SIZES) as [OfficeSize, (typeof OFFICE_SIZES)[OfficeSize]][]).map(([s, info]) => {
+          const retiring = DESKS.filter((d) => deskInSize(d, fpSize()) && !deskInSize(d, s));
+          const busyAt = retiring.find((d) => store.workerAtDesk(d.id));
+          return h(
+            'button.btn',
+            {
+              type: 'button',
+              class: s === fpSize() ? 'on' : '',
+              disabled: !!busyAt || s === fpSize(),
+              title: busyAt ? `Someone's at ${busyAt.label}: send them home first` : info.blurb,
+              onclick: () => net.send({ t: 'floor.size', size: s }),
+            },
+            `📐 ${info.label} — ${info.blurb}`,
+          );
+        }),
+      ),
       h('p.setting-note', {}, 'It changes the floor for everyone on it, and stays built across restarts.'),
     );
     expand.disabled = full;
