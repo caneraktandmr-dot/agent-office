@@ -16,7 +16,7 @@ const USAGE = `Usage:
                                                 branch and pull request (merged = free to go home)
   office-workers hire [options] <<'EOF'         hire a worker at a free desk; its task on stdin
   …the task…                                    (or --prompt "…"). Options: --provider <name>
-  EOF                                           --model <m> --effort <e> --desk <id> --issue <n>
+  EOF                                           --model <m> --effort <e> --advisor <m> --desk <id> --issue <n>
                                                 --no-worktree
   office-workers home <name|id>... [--cleanup auto|keep|worktree|all]
                                                 send workers home. auto (the default) deletes each
@@ -117,7 +117,7 @@ export function parseArgs(argv) {
     return { cmd: 'pr', ...(none ? { unlink: true } : { pr: words[0] }), ...(opts['--worker'] !== undefined ? { worker: String(opts['--worker']).trim() } : {}), json: opts['--json'] === true };
   }
   if (cmd === 'hire') {
-    const { opts, words } = options(rest, ['--prompt', '--provider', '--model', '--effort', '--desk', '--issue'], ['--no-worktree', '--json']);
+    const { opts, words } = options(rest, ['--prompt', '--provider', '--model', '--effort', '--advisor', '--desk', '--issue'], ['--no-worktree', '--json']);
     if (words.length) throw new UsageError(`Unexpected argument: ${words[0]} (give the task on stdin or with --prompt)`);
     /** @type {Record<string, unknown>} */
     const out = { cmd: 'hire', json: opts['--json'] === true };
@@ -129,6 +129,11 @@ export function parseArgs(argv) {
     if (opts['--effort'] !== undefined) {
       if (!EFFORTS.includes(String(opts['--effort']))) throw new UsageError(`--effort is one of ${EFFORTS.join(', ')}`);
       out.effort = opts['--effort'];
+    }
+    if (opts['--advisor'] !== undefined) {
+      const advisor = String(opts['--advisor']).trim();
+      if (!advisor) throw new UsageError('--advisor takes a model, or none to leave the advisor off');
+      out.advisor = advisor;
     }
     if (opts['--issue'] !== undefined) {
       const n = /^#?(\d+)$/.exec(String(opts['--issue']).trim());
@@ -291,6 +296,7 @@ export const TOOLS = [
         provider: { type: 'string', description: "Which agent runs it (claude, codex, opencode...; list_workers' providers). Default: the office's." },
         model: { type: 'string', description: "A model for it, instead of the provider's default." },
         effort: { type: 'string', enum: EFFORTS, description: 'Reasoning effort, for agents that take one.' },
+        advisor: { type: 'string', description: "Advisor model the worker consults at hard points (Claude workers only, e.g. fable or opus; 'none' leaves it off)." },
         worktree: { type: 'boolean', description: 'Its own git worktree and branch (default true in a git checkout).' },
         desk: { type: 'string', description: 'A desk or bean bag id (desk-3). Default: the next free one.' },
         issue: { type: 'integer', minimum: 1, description: 'The GitHub issue it works on, assigned when it starts.' },

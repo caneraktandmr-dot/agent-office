@@ -46,6 +46,8 @@ test('parses list, hire, home, tell, pr and mcp', () => {
   assert.deepEqual(parseArgs(['hire', '--provider', 'codex', '--effort=high', '--issue', '#12', '--no-worktree', '--desk', 'desk-4']), {
     cmd: 'hire', json: false, provider: 'codex', effort: 'high', issue: 12, worktree: false, desk: 'desk-4',
   });
+  assert.deepEqual(parseArgs(['hire', '--advisor', ' fable ']), { cmd: 'hire', json: false, advisor: 'fable' });
+  assert.deepEqual(parseArgs(['hire', '--advisor=none']), { cmd: 'hire', json: false, advisor: 'none' });
 });
 
 test('says what is wrong with a bad command line', () => {
@@ -65,6 +67,8 @@ test('says what is wrong with a bad command line', () => {
     [['hire', '--effort', 'huge'], /--effort is one of/],
     [['hire', '--issue', 'twelve'], /--issue takes an issue number/],
     [['hire', '--model'], /--model needs a value/],
+    [['hire', '--advisor'], /--advisor needs a value/],
+    [['hire', '--advisor', '  '], /--advisor takes a model/],
     [['mcp', 'x'], /mcp takes no arguments/],
   ];
   for (const [argv, why] of bad) assert.throws(() => parseArgs(argv), (e: Error) => e instanceof UsageError && why.test(e.message), argv.join(' '));
