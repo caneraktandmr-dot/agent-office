@@ -34,6 +34,7 @@ import type { installHud } from '../features/hud';
 import type { installJukebox } from '../features/jukebox';
 import type { installMeeting } from '../features/meeting';
 import type { installNeedsYou } from '../features/needsyou';
+import type { installOpenBotRoutines } from '../features/openbot-routines';
 import type { installPeers } from '../features/peers';
 import type { installRooftop } from '../features/rooftop';
 import type { installSeating } from '../features/seating';
@@ -96,6 +97,7 @@ export interface Parts {
   boards: Made<typeof installBoards>;
   gallery: Made<typeof installGallery>;
   tv: Made<typeof installTv>;
+  openbotRoutines: Made<typeof installOpenBotRoutines>;
   arcade: Made<typeof installArcade>;
   rooftop: Made<typeof installRooftop>;
   telescope: Made<typeof installTelescope>;

@@ -151,6 +151,53 @@ function toXterm(text: string): string {
   return text.replace(/\r?\n/g, '\r\n');
 }
 
+// ---- Routines -----------------------------------------------------------------------------------
+// An OpenBot agent's routines (its scheduled prompts) can be listed and run from the office, so
+// "run the morning summary now" doesn't mean leaving the floor: GET /v1/agents/<id>/routines lists
+// them, POST .../routines/<routineId>/run runs one, with an optional payload the run starts with.
+
+export interface OpenBotRoutine {
+  id: string;
+  name: string;
+  active?: boolean;
+}
+
+/** An agent and routine id a run can be aimed at, or why not: ids only, nothing with a path in it. */
+export function validRoutineTarget(agentId: unknown, routineId: unknown): { agentId: string; routineId: string } | string {
+  const id = (v: unknown) => (typeof v === 'string' && /^[A-Za-z0-9][\w-]*$/.test(v.trim()) ? v.trim() : null);
+  const a = id(agentId);
+  const r = id(routineId);
+  if (!a) return 'Say which OpenBot agent';
+  if (!r) return 'Say which routine';
+  return { agentId: a, routineId: r };
+}
+
+/** Every OpenBot agent's routines: agents with none come back with an empty list. */
+export async function listOpenBotRoutines(): Promise<Array<{ agent: OpenBotAgent; routines: OpenBotRoutine[] }>> {
+  const conn = await readOpenBotConnection();
+  const agents = await openbotRequest<OpenBotAgent[]>(conn, 'GET', '/v1/agents');
+  if (!Array.isArray(agents)) return [];
+  const out: Array<{ agent: OpenBotAgent; routines: OpenBotRoutine[] }> = [];
+  for (const agent of agents) {
+    if (!agent || typeof agent.id !== 'string') continue;
+    const raw = await openbotRequest<unknown>(conn, 'GET', `/v1/agents/${encodeURIComponent(agent.id)}/routines`).catch(() => []);
+    const routines: OpenBotRoutine[] = (Array.isArray(raw) ? raw : [])
+      .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
+      .flatMap((r) => (typeof r.id === 'string' && typeof r.name === 'string' ? [{ id: r.id, name: r.name, ...(typeof r.active === 'boolean' ? { active: r.active } : {}) }] : []));
+    out.push({ agent: { id: agent.id, name: typeof agent.name === 'string' ? agent.name : agent.id }, routines });
+  }
+  return out;
+}
+
+/** Runs one of an OpenBot agent's routines now, with an optional payload it starts with. */
+export async function runOpenBotRoutine(agentId: unknown, routineId: unknown, payload?: unknown): Promise<unknown> {
+  const target = validRoutineTarget(agentId, routineId);
+  if (typeof target === 'string') throw new Error(target);
+  const text = typeof payload === 'string' ? payload.trim().slice(0, 4000) : '';
+  const conn = await readOpenBotConnection();
+  return openbotRequest<unknown>(conn, 'POST', `/v1/agents/${encodeURIComponent(target.agentId)}/routines/${encodeURIComponent(target.routineId)}/run`, text ? { payload: text } : {});
+}
+
 export class OpenBotSession implements WorkerSession {
   private conn: OpenBotConnection | undefined;
   private agent: OpenBotAgent | undefined;
