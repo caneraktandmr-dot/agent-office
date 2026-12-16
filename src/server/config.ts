@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { WEATHERS, type Weather } from '../shared/protocol.js';
 import { AGENT_PROVIDERS, PROVIDER_META } from '../shared/providers.js';
 import { MAX_WORKER_LIMIT, parseWorkerLimit } from './machine.js';
+import { readEnvFile } from './env.js';
 
 export interface Config {
   /** The office's own folder: the building's data lives in its .agent-office. */
@@ -161,6 +162,11 @@ Options:
                           it's night there, instead of a day and night every hour
                           (⚙️ Settings can switch it)
                           (env AGENT_OFFICE_SKY_CLOCK=real)
+      --env <file>        Read settings from a .env file first, as KEY=value lines
+                          (the same variables the flags above name). Without this,
+                          the .env beside where you start the office is read. A real
+                          environment variable wins over the file, and --no-env
+                          skips it
   -h, --help              Show this help
 
 Started in a terminal, the office opens in your browser already signed in, with
@@ -215,7 +221,25 @@ export function excludeFromGit(dir: string, entry = '.agent-office/') {
   }
 }
 
+/**
+ * The .env file to read before the flags: the one `--env <file>` names, else the one beside where the
+ * office is started. `--no-env` turns it off.
+ */
+function envFileFrom(argv: string[]): string | null {
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--no-env') return null;
+    if (argv[i] === '--env') return path.resolve(takeValue(argv, i, '--env'));
+  }
+  return path.join(process.cwd(), '.env');
+}
+
 export function loadConfig(argv: string[]): Config {
+  // A .env beside where you start the office (or --env <file>) fills in the environment the flags read below.
+  const envFile = envFileFrom(argv);
+  if (envFile && readEnvFile(envFile) === null && argv.includes('--env')) {
+    console.error(`agent-office: no such .env file: ${envFile}`);
+    process.exit(2);
+  }
   let project = '';
   let home = officeHome();
   let homeGiven = !!process.env.AGENT_OFFICE_HOME;
@@ -248,6 +272,11 @@ export function loadConfig(argv: string[]): Config {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     switch (a) {
+      case '--env':
+        i++; // Read already, before the defaults above.
+        break;
+      case '--no-env':
+        break;
       case '-h':
       case '--help':
         process.stdout.write(HELP);
