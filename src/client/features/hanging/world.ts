@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FRAMES, FRAME_BORDER, WALLS, frameRect, wallPose, wallTop, type Decoration, type WallId, type WallRect } from '../../../shared/decor';
+import { FRAMES, FRAME_BORDER, WALLS, frameRect, isVideoUrl, wallPose, wallTop, type Decoration, type WallId, type WallRect } from '../../../shared/decor';
 import { FLOOR, LOFT } from '../../../shared/layout';
 import type { Interactable } from '../../world/types';
 import { toon } from '../../world/toon';
@@ -8,11 +8,15 @@ import { toon } from '../../world/toon';
 
 export interface Picture {
   url: string;
-  texture: THREE.CanvasTexture;
+  texture: THREE.Texture;
   /** The image's width / height. */
   aspect: number;
   /** An object URL of the full-size image, for showing it in the page. */
   src: string;
+  /** A video file plays (silently, looping) in its frame instead of a still. */
+  kind: 'image' | 'video';
+  /** The playing video behind a video's texture, when there is one. */
+  video?: HTMLVideoElement;
 }
 
 /** A wall picture never needs more pixels than this, and big photos would eat GPU memory. */
@@ -42,6 +46,27 @@ async function fetchPicture(url: string): Promise<Picture> {
     throw new Error(error);
   }
   const src = URL.createObjectURL(await res.blob());
+  if (isVideoUrl(url)) {
+    try {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.src = src;
+      await new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error('Your browser cannot play that video'));
+      });
+      const aspect = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9;
+      const texture = new THREE.VideoTexture(video);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      void video.play().catch(() => {});
+      return { url, texture, aspect, src, kind: 'video', video };
+    } catch (err) {
+      URL.revokeObjectURL(src);
+      throw err instanceof Error ? err : new Error('Your browser cannot play that video');
+    }
+  }
   try {
     const img = new Image();
     img.src = src;
@@ -57,7 +82,7 @@ async function fetchPicture(url: string): Promise<Picture> {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
-    return { url, texture, aspect: iw / ih, src };
+    return { url, texture, aspect: iw / ih, src, kind: 'image' };
   } catch {
     URL.revokeObjectURL(src);
     throw new Error("Your browser can't show that image");
@@ -99,6 +124,10 @@ function prunePictures(onWalls: Set<string>) {
     p.then(
       (pic) => {
         pic.texture.dispose();
+        if (pic.video) {
+          pic.video.pause();
+          pic.video.removeAttribute('src');
+        }
         URL.revokeObjectURL(pic.src);
       },
       () => {},

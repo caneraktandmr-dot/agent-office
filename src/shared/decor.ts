@@ -7,8 +7,10 @@ export type WallId = 'north' | 'south' | 'east' | 'west';
 
 /** Where a picture hangs, what it shows and how it's framed: what a client sends. */
 export interface DecorPlacement {
-  /** The image, somewhere online (http or https). */
+  /** The image or video, somewhere online (http or https). */
   url: string;
+  /** A still picture, or a video file that plays in its frame. The server works it out from the link. */
+  kind?: 'image' | 'video';
   title?: string;
   wall: WallId;
   /** The picture's center along the wall: x on the north and south walls, z on the east and west ones. */
@@ -179,10 +181,27 @@ export function pictureSize(size: number, aspect: number): { w: number; h: numbe
   return { w, h };
 }
 
+/** Video file links a browser can play in a frame: mp4, webm and their kin. */
+export const VIDEO_EXT = /\.(mp4|webm|ogv|m4v)$/i;
+
+/** Whether a link points at a video file (by its path, ignoring any query). */
+export function isVideoUrl(raw: string): boolean {
+  try {
+    return VIDEO_EXT.test(new URL(raw).pathname);
+  } catch {
+    return VIDEO_EXT.test(raw.split(/[?#]/)[0]);
+  }
+}
+
+/** What kind of media a hanging link is, from the link itself. */
+export function decorKind(url: string): 'image' | 'video' {
+  return isVideoUrl(url) ? 'video' : 'image';
+}
+
 /** Checks a link someone wants to hang. Returns the tidied URL, or why it won't do. */
 export function checkImageUrl(raw: unknown): { url: string } | { error: string } {
   const s = typeof raw === 'string' ? raw.trim() : '';
-  if (!s) return { error: 'Paste a link to an image' };
+  if (!s) return { error: 'Paste a link to an image or a video' };
   if (s.length > 2048) return { error: 'That link is too long' };
   let u: URL;
   try {
@@ -215,5 +234,5 @@ export function sanitizePlacement(x: unknown): DecorPlacement | string {
   const title = typeof o.title === 'string' ? o.title.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80) : '';
   const frame = Number.isInteger(o.frame) && (o.frame as number) >= 0 && (o.frame as number) < FRAMES.length ? (o.frame as number) : 0;
   const round = (v: number) => Math.round(v * 1000) / 1000;
-  return { url: url.url, ...(title ? { title } : {}), wall, u: round(at.u), y: round(at.y), w: round(w), h: round(h), frame };
+  return { url: url.url, kind: decorKind(url.url), ...(title ? { title } : {}), wall, u: round(at.u), y: round(at.y), w: round(w), h: round(h), frame };
 }

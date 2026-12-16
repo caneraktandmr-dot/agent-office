@@ -21,12 +21,12 @@ function lastFrame(): number {
   }
 }
 
-const TIP = 'Paste a link to an image. Online, right-click any picture and choose “Copy image address”.';
+const TIP = 'Paste a link to an image, or to a video file (.mp4 / .webm). Online, right-click any picture and choose “Copy image address”.';
 
 /** Pick an image, a title and a frame. Editing a picture (`initial`) fills them in. */
 export function openHangDialog(opts: { initial?: Decoration; onDone(choice: HangChoice): void }) {
   const init = opts.initial;
-  const urlIn = h('input', { type: 'text', placeholder: 'https://…/picture.png', 'aria-label': 'Image link', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const urlIn = h('input', { type: 'text', placeholder: 'https://…/picture.png or clip.mp4', 'aria-label': 'Image or video link', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
   const titleIn = h('input', { type: 'text', maxlength: 80, placeholder: 'Optional', 'aria-label': 'Title', autocomplete: 'off' }) as HTMLInputElement;
   urlIn.value = init?.url ?? '';
   titleIn.value = init?.title ?? '';
@@ -44,7 +44,7 @@ export function openHangDialog(opts: { initial?: Decoration; onDone(choice: Hang
     h(
       'div.body',
       {},
-      h('label', {}, 'Image link'),
+      h('label', {}, 'Image or video link'),
       urlIn,
       h('label', { style: 'margin-top:12px' }, 'Title'),
       titleIn,
@@ -96,14 +96,18 @@ export function openHangDialog(opts: { initial?: Decoration; onDone(choice: Hang
     const checked = checkImageUrl(raw);
     if ('error' in checked) return setStatus(checked.error, 'error');
     release = holdPicture(checked.url);
-    setStatus('Loading the image…', 'loading');
+    setStatus('Loading…', 'loading');
     loading = true;
     try {
       const p = await loadPicture(checked.url);
       if (my !== seq) return;
       loading = false;
       pic = p;
-      preview.replaceChildren(h('img', { src: p.src, alt: 'Preview' }));
+      preview.replaceChildren(
+        p.kind === 'video'
+          ? h('video', { src: p.src, autoplay: true, muted: true, loop: true, playsinline: true, controls: true })
+          : h('img', { src: p.src, alt: 'Preview' }),
+      );
       setStatus('');
       submit.disabled = false;
       if (submitWhenLoaded) finish();
@@ -168,7 +172,12 @@ export function openPicture(d: Decoration, actions: { move(): void; edit(): void
   const release = holdPicture(d.url);
   const stage = h('div.picture-stage', {}, h('span.spinner'));
   loadPicture(d.url).then(
-    (pic) => stage.replaceChildren(h('img', { src: pic.src, alt: d.title ?? 'Picture' })),
+    (pic) =>
+      stage.replaceChildren(
+        pic.kind === 'video'
+          ? h('video', { src: pic.src, autoplay: true, muted: true, loop: true, playsinline: true, controls: true })
+          : h('img', { src: pic.src, alt: d.title ?? 'Picture' }),
+      ),
     (err) => stage.replaceChildren(h('p.hang-status.error', {}, `⚠️ ${(err as Error).message}`)),
   );
   const link = h('a', { href: d.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open the original ↗');
