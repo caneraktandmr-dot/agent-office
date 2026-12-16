@@ -7,6 +7,7 @@ import type { ThemePick, WebhookKind } from '../../shared/protocol';
 import { THEME_PICKS } from '../../shared/theme';
 import { mapChoices } from '../../shared/maps';
 import { dogSetting } from './settings-dog';
+import { catSetting } from './settings-cat';
 import { h, openModal, timeAgo } from './dom';
 import { agentFields, choiceLabel, officeChoice } from './provider';
 import { openPromptEditor, rewrittenPrompts } from './prompts';
@@ -435,6 +436,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
 
   // The dog on this floor: its name, breed and coat, for everyone here (see settings-dog.ts).
   const { section: dogSection, paint: paintDog } = dogSetting(net, (body) => setting('Office dog', 'floor', ...body));
+  const { section: catSection, paint: paintCat } = catSetting(net, (body) => setting('Office cat', 'floor', ...body));
 
   // What the sky's doing, and which clock it keeps (see settings-sky.ts).
   const sky = outside && outsideSetting(net, outside, (body) => setting('Outside', 'office', ...body));
@@ -464,6 +466,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
       setting('Holiday theme', 'office', themeRow, themeNote),
       ...(sky ? [sky.section] : []),
       dogSection,
+      catSection,
       setting('Workspace folder', 'office', dirRow, dirActions, dirNote),
     ],
     workers: [
@@ -510,6 +513,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   const el = h('div.modal.settings', { role: 'dialog', 'aria-label': 'Settings' }, h('header', {}, h('h2', {}, '⚙️ Settings'), close), h('div.settings-body', {}, nav, ...bodies.values()));
   const offNotify = store.on('notify', paintHook);
   const offDog = store.on('dog', paintDog);
+  const offCat = store.on('cat', paintCat);
   const offTheme = store.on('theme', paintTheme);
   const offMap = store.on('map', paintMap);
   const offLeave = store.on('leaveOnMerge', paintLeave);
@@ -521,6 +525,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     onClose: () => {
       offNotify();
       offDog();
+      offCat();
       offTheme();
       sky?.off();
       offMap();

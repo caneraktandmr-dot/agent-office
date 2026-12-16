@@ -7,6 +7,7 @@ import { cabinetHandlers, cabinetHooks, cabinetView } from './cabinet.js';
 import { carHandlers, carHooks, carsView } from './car.js';
 import { changesHandlers, changesHooks } from './changes.js';
 import { decorHandlers, decorView } from './decor.js';
+import { catHandlers, catView } from './cat.js';
 import { dogHandlers, dogView } from './dog.js';
 import { floorHandlers, projectView } from './floors.js';
 import { githubHandlers, issuesView, pullsView } from './github.js';
@@ -31,6 +32,7 @@ export const handlers: HandlerMap<ClientMsg> = {
   ...ballHandlers,
   ...cabinetHandlers,
   ...carHandlers,
+  ...catHandlers,
   ...changesHandlers,
   ...decorHandlers,
   ...dogHandlers,
@@ -68,6 +70,7 @@ export const views: ViewPieces = {
   plan: planView,
   services: servicesView,
   dog: dogView,
+  cat: catView,
   tv: tvView,
   ball: ballView,
   cars: carsView,
