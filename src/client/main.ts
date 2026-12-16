@@ -182,6 +182,20 @@ parts.hud = installHud(ctx, core, parts);
 
 // ---- Main loop ---------------------------------------------------------------------------------------
 fitWindow(ctx);
+function applyGraphics() {
+  const g = store.graphics;
+  if (!g) return;
+  ctx.renderer.shadowMap.enabled = g.shadows;
+  ctx.renderer.shadowMap.needsUpdate = true;
+  ctx.renderer.toneMappingExposure = g.exposure;
+  const sz = g.shadowMapSize;
+  parts.stage.sun.shadow.mapSize.set(sz, sz);
+  parts.stage.sun.shadow.map?.dispose?.();
+  // Force shadow map recreation on next render by toggling
+  ctx.renderer.shadowMap.needsUpdate = true;
+}
+applyGraphics();
+store.on('graphics', applyGraphics);
 const frame = frameLoop(ctx, loading);
 
 // ---- Boot ------------------------------------------------------------------------------------------

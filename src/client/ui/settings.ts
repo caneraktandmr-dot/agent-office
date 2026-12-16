@@ -2,6 +2,7 @@ import './settings.css';
 import type { Net } from '../net';
 import type { OfficeSound } from '../sound';
 import { store, type NeedsYouSound, type Settings, type ViewMode } from '../state';
+import { saveGraphics, type GraphicsSettings } from '../state/slices/graphics';
 import { askNotifyPermission, notifyPermission, type DesktopNotifier } from '../notify';
 import type { ThemePick, WebhookKind } from '../../shared/protocol';
 import { THEME_PICKS } from '../../shared/theme';
@@ -23,7 +24,7 @@ const THEME_LABEL: Record<ThemePick, string> = { auto: '📅 By the calendar', h
 const WEBHOOK_NAME: Record<WebhookKind, string> = { slack: 'Slack', discord: 'Discord', other: 'a webhook' };
 
 /** The categories down the side of ⚙️ Settings. */
-export type SettingsPane = 'you' | 'sound' | 'notify' | 'building' | 'workers';
+export type SettingsPane = 'you' | 'sound' | 'notify' | 'building' | 'graphics' | 'workers';
 
 const PANES: { id: SettingsPane; icon: string; label: string; blurb: string }[] = [
   { id: 'you', icon: '🧍', label: 'You', blurb: 'How you look, how you see the office, and how you’re signed in.' },
@@ -436,6 +437,42 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   // The dog on this floor: its name, breed and coat, for everyone here (see settings-dog.ts).
   const { section: dogSection, paint: paintDog } = dogSetting(net, (body) => setting('Office dog', 'floor', ...body));
 
+  // Graphics (realistic look) settings
+  const gShadows = h('input', { type: 'checkbox' }) as HTMLInputElement;
+  const gExposure = h('input', { type: 'range', min: '60', max: '180', step: '5', 'aria-label': 'Lighting brightness' }) as HTMLInputElement;
+  const gShadowQuality = h('select', { 'aria-label': 'Shadow quality' },
+    h('option', { value: '1024' }, 'Low (1024)'),
+    h('option', { value: '2048' }, 'Medium (2048)'),
+    h('option', { value: '4096' }, 'High (4096)'),
+  ) as HTMLSelectElement;
+  const applyGraphicsUI = () => {
+    const g = store.graphics;
+    if (!g) return;
+    gShadows.checked = g.shadows;
+    gExposure.value = String(Math.round(g.exposure * 100));
+    gShadowQuality.value = String(g.shadowMapSize);
+  };
+  applyGraphicsUI();
+  const updateGraphics = () => {
+    const g: GraphicsSettings = {
+      shadows: gShadows.checked,
+      exposure: Math.min(1.8, Math.max(0.6, Number(gExposure.value) / 100)),
+      shadowMapSize: (Number(gShadowQuality.value) as 1024 | 2048 | 4096),
+    };
+    store.graphics = g;
+    saveGraphics(g);
+    store.emit('graphics');
+  };
+  gShadows.addEventListener('change', updateGraphics);
+  gExposure.addEventListener('input', updateGraphics);
+  gShadowQuality.addEventListener('change', updateGraphics);
+  const graphicsSection = setting('Graphics (realistic look)', 'you',
+    h('div.setting-row', {}, h('label', {}, gShadows, ' Enable shadows')),
+    h('div.setting-row', {}, h('label', {}, 'Lighting brightness'), gExposure),
+    h('div.setting-row', {}, h('label', {}, 'Shadow quality'), gShadowQuality),
+    h('p.setting-note', {}, 'Higher shadow quality can reduce performance on slower computers.'),
+  );
+
   // What the sky's doing, and which clock it keeps (see settings-sky.ts).
   const sky = outside && outsideSetting(net, outside, (body) => setting('Outside', 'office', ...body));
   const account = store.me.account;
@@ -466,6 +503,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
       dogSection,
       setting('Workspace folder', 'office', dirRow, dirActions, dirNote),
     ],
+    graphics: [graphicsSection],
     workers: [
       setting('Default worker', 'office', agentNow, agent.element, agentActions, agentNote),
       setting('Worker limit', 'office', limitRow, limitNote),
