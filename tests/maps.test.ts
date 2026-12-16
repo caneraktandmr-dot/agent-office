@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { CASTLE } from '../src/shared/maps/castle.js';
+import { SHOWROOM } from '../src/shared/maps/showroom.js';
 import { STATION } from '../src/shared/maps/station.js';
 import { DESK_BY_ID } from '../src/shared/layout.js';
 import { NavGrid, pathLength } from '../src/shared/nav.js';
@@ -173,6 +174,7 @@ function mapJson(map: MapConfig, id: string, name: string): string {
 for (const [map, id, name] of [
   [CASTLE, 'my-castle', 'My castle'],
   [STATION, 'my-station', 'My station'],
+  [SHOWROOM, 'my-office', 'My office'],
 ] as const) {
   test(`docs/maps/${map.id}.json is the ${map.name.toLowerCase()}, ready to copy into .agent-office/maps/ and change`, () => {
     const file = path.join(import.meta.dirname, '..', 'docs', 'maps', `${map.id}.json`);

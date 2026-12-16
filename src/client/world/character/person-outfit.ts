@@ -3,7 +3,7 @@ import type { Theme } from '../../../shared/protocol';
 import { santaHat, warlockHat } from '../costumes';
 import { mesh, toon, toonUnique } from '../toon';
 import { undress } from './props';
-import type { PersonRig } from './rig';
+import { HAND, type PersonRig } from './rig';
 
 // A person dressed for a holiday, head to toe, to match the hands you see in first person (see
 // world/hands.ts): for Halloween a warlock's hat and a purple robe with a ragged hem, a sash, dark
@@ -13,10 +13,13 @@ import type { PersonRig } from './rig';
 // looking down in first person, see person-first.ts), the arms and the head.
 
 /** Where things are on a person (see Person's constructor): the torso's middle, and down an arm or a leg. */
-const TORSO_Y = 0.72;
-const LIMB_MID = -0.16;
-const HAND = -0.38;
-const FOOT = -0.36;
+const TORSO_Y = 1.2;
+/** The top and bottom of the torso capsule, above the feet. */
+const SHOULDER = 1.52;
+const WAIST = 0.98;
+const KNEE = 0.46;
+/** The bottom of a leg, where a boot goes. */
+const FOOT = -0.84;
 
 /** A tube, open at both ends, `top` to `bottom` round, its hem cut ragged into `teeth` points. */
 function raggedSkirt(top: number, bottom: number, height: number, teeth: number, mat: THREE.Material): THREE.Mesh {
@@ -33,7 +36,7 @@ function raggedSkirt(top: number, bottom: number, height: number, teeth: number,
 }
 
 /** A capsule over a limb, from its pivot down, a little rounder than it. */
-const sleeve = (r: number, mat: THREE.Material) => mesh(new THREE.CapsuleGeometry(r, 0.24, 4, 10), mat, 0, LIMB_MID, 0);
+const sleeve = (r: number, len: number, mat: THREE.Material) => mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat, 0, -(len / 2 + r * 0.6), 0);
 
 /** A band round something, `r` round, at `y`. */
 function band(r: number, h: number, mat: THREE.Material, y: number): THREE.Mesh {
@@ -79,25 +82,25 @@ export class HolidayOutfit {
     const rags = toonUnique('#24123a');
     rags.side = THREE.DoubleSide;
     this.put(head, warlockHat());
-    this.put(this.torso, mesh(new THREE.CapsuleGeometry(0.272, 0.28, 6, 14), robe));
-    // The robe's skirt, down to the shins, ragged at the hem.
-    const skirt = raggedSkirt(0.27, 0.36, 0.42, 9, rags);
-    skirt.position.y = 0.34 - TORSO_Y;
+    this.put(this.torso, mesh(new THREE.CapsuleGeometry(0.178, 0.42, 6, 14), robe));
+    // The robe's skirt, from the waist down to the shins, ragged at the hem.
+    const skirt = raggedSkirt(0.19, 0.3, 0.72, 9, rags);
+    skirt.position.y = WAIST - 0.36 - TORSO_Y;
     this.put(this.torso, skirt);
-    this.put(this.torso, band(0.28, 0.06, toon('#ff7b00'), 0.6 - TORSO_Y));
+    this.put(this.torso, band(0.2, 0.07, toon('#ff7b00'), 1.04 - TORSO_Y));
     for (const arm of [armL, armR]) {
-      this.put(arm, sleeve(0.09, robe));
-      const cuff = raggedSkirt(0.09, 0.115, 0.1, 5, rags);
-      cuff.position.y = HAND + 0.07;
+      this.put(arm, sleeve(0.065, 0.44, robe));
+      const cuff = raggedSkirt(0.062, 0.09, 0.1, 5, rags);
+      cuff.position.y = HAND + 0.08;
       this.put(arm, cuff);
     }
     for (const leg of [legL, legR]) {
-      this.put(leg, sleeve(0.106, rags));
+      this.put(leg, sleeve(0.082, 0.7, rags));
       // A pointed boot, its toe curled up.
       const boot = new THREE.Group();
       boot.position.y = FOOT;
-      boot.add(mesh(new THREE.SphereGeometry(0.11, 12, 10), toon('#1d1d1d'), 0, 0, 0.02));
-      const toe = mesh(new THREE.ConeGeometry(0.06, 0.2, 10), toon('#1d1d1d'), 0, 0.03, 0.16);
+      boot.add(mesh(new THREE.SphereGeometry(0.085, 12, 10), toon('#1d1d1d'), 0, 0, 0.02));
+      const toe = mesh(new THREE.ConeGeometry(0.05, 0.18, 10), toon('#1d1d1d'), 0, 0.025, 0.14);
       toe.rotation.x = Math.PI / 2 - 0.35;
       boot.add(toe);
       this.put(leg, boot);
@@ -108,23 +111,23 @@ export class HolidayOutfit {
     const { head, armL, armR, legL, legR } = this.rig;
     const red = toon('#d62828');
     this.put(head, santaHat());
-    this.put(this.torso, mesh(new THREE.CapsuleGeometry(0.272, 0.28, 6, 14), red));
+    this.put(this.torso, mesh(new THREE.CapsuleGeometry(0.178, 0.42, 6, 14), red));
     // White fur round the jacket's hem and down its front.
-    this.put(this.torso, fur(0.27, 0.05, 0.4 - TORSO_Y));
-    this.put(this.torso, mesh(new THREE.BoxGeometry(0.08, 0.5, 0.04), toon('#fffaf3'), 0, 0.74 - TORSO_Y, 0.262));
-    this.put(this.torso, band(0.282, 0.075, toon('#1d1d1d'), 0.58 - TORSO_Y));
-    this.put(this.torso, mesh(new THREE.BoxGeometry(0.11, 0.09, 0.03), toon('#ffd166'), 0, 0.58 - TORSO_Y, 0.285));
+    this.put(this.torso, fur(0.188, 0.04, WAIST - TORSO_Y));
+    this.put(this.torso, mesh(new THREE.BoxGeometry(0.07, 0.46, 0.035), toon('#fffaf3'), 0, 1.25 - TORSO_Y, 0.18));
+    this.put(this.torso, band(0.192, 0.065, toon('#1d1d1d'), 1.06 - TORSO_Y));
+    this.put(this.torso, mesh(new THREE.BoxGeometry(0.085, 0.07, 0.028), toon('#ffd166'), 0, 1.06 - TORSO_Y, 0.196));
     for (const arm of [armL, armR]) {
-      this.put(arm, sleeve(0.09, red));
-      this.put(arm, fur(0.09, 0.035, HAND + 0.08));
-      this.put(arm, mesh(new THREE.SphereGeometry(0.095, 12, 10), toon('#2a9d4b'), 0, HAND, 0));
+      this.put(arm, sleeve(0.065, 0.44, red));
+      this.put(arm, fur(0.068, 0.026, HAND + 0.07));
+      this.put(arm, mesh(new THREE.SphereGeometry(0.062, 12, 10), toon('#2a9d4b'), 0, HAND, 0));
     }
     for (const leg of [legL, legR]) {
-      this.put(leg, sleeve(0.106, red));
+      this.put(leg, sleeve(0.082, 0.7, red));
       const boot = new THREE.Group();
       boot.position.y = FOOT;
-      boot.add(mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.16, 14), toon('#1d1d1d'), 0, 0.03, 0));
-      boot.add(mesh(new THREE.SphereGeometry(0.1, 12, 10), toon('#1d1d1d'), 0, -0.03, 0.07));
+      boot.add(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 14), toon('#1d1d1d'), 0, 0.03, 0));
+      boot.add(mesh(new THREE.SphereGeometry(0.08, 12, 10), toon('#1d1d1d'), 0, -0.02, 0.06));
       this.put(leg, boot);
     }
   }

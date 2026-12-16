@@ -4,7 +4,7 @@ import { EMOTE_BY_ID, type EmoteId } from '../../../shared/emotes';
 import type { CarriedIssue, Theme } from '../../../shared/protocol';
 import type { BarGame } from '../../../shared/bargames';
 import type { Drink } from '../../../shared/rooftop';
-import { HIPS, type PersonRig } from './rig';
+import { HAND, HEAD_SCALE, HIPS, type PersonRig } from './rig';
 import { axeModel, dartModel } from '../../features/bargames/world';
 import { OpenBook } from '../../features/bookshelf/book';
 import { HeldCard } from '../../features/carrying/card';
@@ -12,7 +12,7 @@ import { UNDEAD_SKIN } from '../costumes';
 import { HolidayOutfit } from './person-outfit';
 import { disposeSprite, mesh, textSprite, toon, toonUnique } from '../toon';
 import { EXHALE_AT, REACH_TIME, SMOKE_CYCLE, dragCurve, reachCurve } from './curves';
-import { cigarette, coffeeMug, drinkGlass, putDownGlass } from './props';
+import { cigarette, coffeeMug, drinkGlass, face, humanDetails, putDownGlass } from './props';
 import { styleHair } from './person-hair';
 import { clubSwing, strike, swingStep, type Golf } from './person-golf';
 import { propPosition, throwStep, type Oche } from './person-throw';
@@ -30,7 +30,7 @@ const v2 = new THREE.Vector3();
 const DOING_Y = 1.95;
 const DOING_LIFT = 0.25;
 
-/** A chibi cartoon person — used for every human in the office. Forward is +z. */
+/** A cartoon person at human proportions — used for every human in the office. Forward is +z. */
 export class Person {
   readonly root = new THREE.Group();
   private body = new THREE.Group();
@@ -133,28 +133,19 @@ export class Person {
     const ink = toon('#1d1d1d');
 
     this.root.add(this.body);
-    const torso = mesh(new THREE.CapsuleGeometry(0.26, 0.28, 6, 12), this.shirt, 0, 0.72, 0);
+    // A human build: a slim torso from the hips up to the shoulders, at 1.7 m or so in all.
+    const torso = mesh(new THREE.CapsuleGeometry(0.155, 0.4, 6, 12), this.shirt, 0, 1.2, 0);
     this.body.add(torso);
-    // Head
+    // Head. It's modelled at a cartoon size and scaled down to human proportions, hair and face with it.
     const head = (this.head = new THREE.Group());
-    head.position.y = 1.32;
+    head.position.y = 1.64;
+    head.scale.setScalar(HEAD_SCALE);
     head.add(mesh(new THREE.SphereGeometry(0.34, 20, 16), skin));
     head.add(this.hair);
     this.buildHair();
-    for (const sx of [-1, 1]) {
-      head.add(mesh(new THREE.SphereGeometry(0.055, 10, 8), ink, sx * 0.12, 0.02, 0.3, false));
-      head.add(mesh(new THREE.SphereGeometry(0.05, 10, 8), toon('#ff9f9f'), sx * 0.2, -0.08, 0.27, false));
-    }
-    const smile = (this.smile = mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 12, Math.PI), ink, 0, -0.08, 0.32, false));
-    smile.rotation.z = Math.PI;
-    head.add(smile);
-    // Talking mouth: a flattened ball pressed into the face, scaled open and shut with the voice.
-    this.mouth = mesh(new THREE.SphereGeometry(1, 16, 12), toon('#7a2635'), 0, -0.1, 0.295, false);
-    const tongue = mesh(new THREE.SphereGeometry(1, 12, 10), toon('#ff8fa3'), 0, -0.5, 0, false);
-    tongue.scale.set(0.6, 0.45, 1.15);
-    this.mouth.add(tongue);
-    this.mouth.visible = false;
-    head.add(this.mouth);
+    const { smile, mouth } = face(head, ink);
+    this.smile = smile;
+    this.mouth = mouth;
     this.body.add(head);
 
     const limb = (len: number, r: number, mat: THREE.Material, x: number, y: number) => {
@@ -164,17 +155,19 @@ export class Person {
       this.body.add(pivot);
       return pivot;
     };
-    this.legL = limb(0.22, 0.1, pants, -0.12, HIPS);
-    this.legR = limb(0.22, 0.1, pants, 0.12, HIPS);
-    this.armL = limb(0.24, 0.08, this.shirt, -0.33, 0.9);
-    this.armR = limb(0.24, 0.08, this.shirt, 0.33, 0.9);
-    for (const arm of [this.armL, this.armR]) arm.add(mesh(new THREE.SphereGeometry(0.085, 12, 10), skin, 0, -0.38, 0));
+    // Long legs down to the floor (the capsule's bottom rests on y = 0), and arms hanging to the hands.
+    this.legL = limb(0.76, 0.07, pants, -0.1, HIPS);
+    this.legR = limb(0.76, 0.07, pants, 0.1, HIPS);
+    humanDetails(this.body, this.shirt, skin, pants, ink, [this.legL, this.legR]);
+    this.armL = limb(0.54, 0.05, this.shirt, -0.235, 1.42);
+    this.armR = limb(0.54, 0.05, this.shirt, 0.235, 1.42);
+    for (const arm of [this.armL, this.armR]) arm.add(mesh(new THREE.SphereGeometry(0.05, 12, 10), skin, 0, HAND, 0));
     // Forward is +z, so the character's left arm is the one on +x. The handle faces the hand.
-    const cup = (this.cup = coffeeMug(1.4));
-    cup.position.set(0.02, -0.08, 0.1);
+    const cup = (this.cup = coffeeMug(1.1));
+    cup.position.set(0.02, -0.06, 0.09);
     cup.rotation.y = -Math.PI / 2;
     this.mug.add(cup);
-    this.mug.position.set(0, -0.38, 0);
+    this.mug.position.set(0, HAND, 0);
     this.mug.visible = false;
     this.armR.add(this.mug);
     // For smoke breaks: a cigarette sticking out of the right fist (the arm on -x, see reach), lit end
@@ -184,25 +177,25 @@ export class Person {
     this.ember = cig.ember;
     const along = new THREE.Vector3(0, -0.9, -0.44).normalize();
     this.cig.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), along);
-    this.cig.position.set(0, -0.38, 0).addScaledVector(along, 0.07);
+    this.cig.position.set(0, HAND, 0).addScaledVector(along, 0.07);
     this.cig.visible = false;
     this.armL.add(this.cig);
     // Between the hands when both arms are out in front (see update), its front to whoever they walk up to.
     const holder = this.cardHolder;
-    holder.position.set(0, 0.8, 0.36);
+    holder.position.set(0, 1.08, 0.3);
     holder.rotation.x = -0.1;
     this.body.add(holder);
-    this.card = new HeldCard(holder, 0.46);
+    this.card = new HeldCard(holder, 0.4);
     // Held out at chest height, turned round and tipped up so the pages face their eyes, top edge
     // away from them, with the hands on its bottom corners.
-    this.bookHolder.position.set(0, 1, 0.48);
+    this.bookHolder.position.set(0, 1.22, 0.42);
     this.bookHolder.rotation.set(0.85, Math.PI, 0);
-    this.bookHolder.scale.setScalar(1.25);
+    this.bookHolder.scale.setScalar(0.9);
     this.body.add(this.bookHolder);
     // Along the arm (the fist's -y) the finger points; the thumb sticks out of the front of the fist,
     // which is up once the arm is out in front.
-    this.thumb = mesh(new THREE.CapsuleGeometry(0.035, 0.07, 4, 8).rotateX(Math.PI / 2), skin, 0, -0.38, 0.1, false);
-    this.finger = mesh(new THREE.CapsuleGeometry(0.03, 0.09, 4, 8), skin, 0, -0.5, 0.02, false);
+    this.thumb = mesh(new THREE.CapsuleGeometry(0.022, 0.045, 4, 8).rotateX(Math.PI / 2), skin, 0, HAND, 0.065, false);
+    this.finger = mesh(new THREE.CapsuleGeometry(0.02, 0.06, 4, 8), skin, 0, HAND - 0.07, 0.015, false);
     for (const m of [this.thumb, this.finger]) {
       m.visible = false;
       this.armL.add(m);
@@ -607,8 +600,8 @@ export class Person {
     this.sitK += ((this.hips === null ? 0 : 1) - this.sitK) * Math.min(1, dt * 10);
     const sit = this.sitK > 0.001 ? this.sitK : 0;
     if (sit) {
-      // Legs out over the edge of the seat, hands in the lap (a cigarette still comes up for a drag).
-      for (const leg of [this.legL, this.legR]) leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, -1.35, sit);
+      // Legs out under the desk, feet down by the floor, hands in the lap (a cigarette still comes up for a drag).
+      for (const leg of [this.legL, this.legR]) leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, -1.05, sit);
       for (const arm of [this.armL, this.armR]) arm.rotation.x = THREE.MathUtils.lerp(arm.rotation.x, -0.55, sit);
     }
     if (this.smokeT >= 0) this.smokeStep(dt, moving, airborne);

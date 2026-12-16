@@ -4,7 +4,13 @@ import * as THREE from 'three';
 // pose, passed to them by the class (see person.ts, worker.ts).
 
 /** The Person's hips above their feet, standing. Sitting puts them on the seat, and your eyes move with them. */
-export const HIPS = 0.42;
+export const HIPS = 0.9;
+
+/** Where the Person's hands hang, below the shoulder: the arm's reach. */
+export const HAND = -0.62;
+
+/** How big the head (and everything on it) is drawn: the head is modelled at a cartoon size and scaled to human proportions. */
+export const HEAD_SCALE = 0.46;
 
 /** Straight down: the way an arm hangs, turned from here to point it at the hands. */
 export const DOWN = new THREE.Vector3(0, -1, 0);

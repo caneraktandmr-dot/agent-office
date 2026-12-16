@@ -98,10 +98,10 @@ export function swingStep(rig: PersonRig, g: Golf, dt: number) {
   const down = -Math.cos(phi) * r;
   hands.set(SWING_AT.x + Math.sin(phi) * r, SWING_AT.y + down * Math.cos(SWING_LEAN), SWING_AT.z - down * Math.sin(SWING_LEAN));
   for (const [arm, sx] of [
-    [rig.armL, -0.33],
-    [rig.armR, 0.33],
+    [rig.armL, -0.235],
+    [rig.armR, 0.235],
   ] as const) {
-    armDir.set(hands.x - sx, hands.y - 0.9, hands.z).normalize();
+    armDir.set(hands.x - sx, hands.y - 1.42, hands.z).normalize();
     arm.quaternion.setFromUnitVectors(DOWN, armDir);
   }
   // Shoulders turned away on the way back, round to the hole at the finish; eyes on the ball until it's gone.
