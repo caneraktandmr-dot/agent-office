@@ -11,9 +11,10 @@ import dogShibaUrl from '../models/dog-shiba.glb?url';
 import kitchenUrl from '../models/kitchen.glb?url';
 import loungeUrl from '../models/lounge.glb?url';
 import plantsUrl from '../models/plants.glb?url';
-import qMaleUrl from '../models/quaternius/Superhero_Male_FullBody.gltf?url';
-import qFemaleUrl from '../models/quaternius/Superhero_Female_FullBody.gltf?url';
 import { toon } from './toon';
+
+const qMaleUrl = '/models/quaternius/Superhero_Male_FullBody.gltf';
+const qFemaleUrl = '/models/quaternius/Superhero_Female_FullBody.gltf';
 
 // The things in the world modelled in Blender rather than built in code. Each .glb is exported by a
 // script in blender/scripts/ (blender/README.md has the conventions they keep); add it here by name.
