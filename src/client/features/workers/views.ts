@@ -336,6 +336,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
       p.set(level ? side : p.x, 0, level ? wingMinZ(level) + 0.6 : FLOOR.minZ + 1.6);
     }
     office.setWing(level);
+    office.setSize(fp.size);
     office.signs.set(fp.labels, (d) => deskBuilt(d, level));
     player.wing = sound.wing = level;
     sky.setWing(level);

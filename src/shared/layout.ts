@@ -1,6 +1,7 @@
 // Static office layout shared by the server (validation) and client (rendering).
 // Units are meters; +y is up. The office floor spans FLOOR.minX..maxX / minZ..maxZ at y = 0,
 // upstairs over a garage whose floor is level with the street (STREET_Y).
+import { deskInSize, type OfficeSize } from './officesize.js';
 
 export const FLOOR = { minX: -18, maxX: 18, minZ: -13, maxZ: 13 } as const;
 /** How high the ceiling is: a meter over the loft's roof (LOFT.y + LOFT.height), all the way across the room. */
@@ -108,6 +109,15 @@ export function builtDesks(level: number): DeskDef[] {
   return [...DESKS, ...WING_DESKS.filter((d) => deskBuilt(d, level))];
 }
 
+// How much of the room a floor builds (whole desk islands) lives in officesize.ts; the back
+// office (WING) is on top of any size: it's built only when someone knocks through.
+export { OFFICE_SIZES, deskInSize, officeSize, sizeDeskCap, type OfficeSize } from './officesize.js';
+
+/** The room desks an office of `size` builds, in order. */
+export function desksInSize(size: OfficeSize): DeskDef[] {
+  return DESKS.filter((d) => deskInSize(d, size));
+}
+
 /**
  * Overflow seats: once every desk is taken, bean bags come out around the room, one at a time in
  * this order. Each faces a window or a wall, with open floor behind it to walk up to.
@@ -203,17 +213,17 @@ export const DESK_BY_ID = new Map([...SEATS, ...STATIONS, ...MEETING_SEATS].map(
  * The seat a new worker takes when nobody picks one: the first free desk (in the back office too, as
  * far as the floor is built out: `wing` rows), else the first free bean bag.
  */
-export function nextFreeSeat(taken: (id: string) => boolean, wing = 0): DeskDef | undefined {
-  return SEATS.find((d) => !taken(d.id) && deskBuilt(d, wing));
+export function nextFreeSeat(taken: (id: string) => boolean, wing = 0, size: OfficeSize = 'large'): DeskDef | undefined {
+  return SEATS.find((d) => !taken(d.id) && deskBuilt(d, wing) && deskInSize(d, size));
 }
 
 /**
  * The bean bags that are out: every one in use, and while every desk is taken (the back office's
  * too, built out `wing` rows), the next free one too, so there's always somewhere to hire the next worker.
  */
-export function beanbagsOut(taken: (id: string) => boolean, wing = 0): Set<string> {
+export function beanbagsOut(taken: (id: string) => boolean, wing = 0, size: OfficeSize = 'large'): Set<string> {
   const out = new Set(BEANBAGS.filter((b) => taken(b.id)).map((b) => b.id));
-  if (builtDesks(wing).every((d) => taken(d.id))) {
+  if (builtDesks(wing).filter((d) => deskInSize(d, size)).every((d) => taken(d.id))) {
     const spare = BEANBAGS.find((b) => !taken(b.id));
     if (spare) out.add(spare.id);
   }
